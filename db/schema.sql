@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS agent_chats (
   id SERIAL PRIMARY KEY,
   role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
   text TEXT NOT NULL,
+  client_id TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

@@ -44,6 +44,16 @@ async function query(text, params) {
   return pool.query(text, params);
 }
 
+// One-time migration (idempotent, best effort): tag each chat message with
+// who said it, so the admin can see every user's chats separately.
+(async function migrateChatClientId() {
+  try {
+    await query('ALTER TABLE agent_chats ADD COLUMN IF NOT EXISTS client_id TEXT', []);
+  } catch (err) {
+    console.error('chat client_id migration failed:', err.message);
+  }
+})();
+
 // ---------------------------------------------------------------------------
 // Middleware
 // ---------------------------------------------------------------------------
@@ -124,6 +134,9 @@ const DEFAULT_SETTINGS = {
   whatsapp_number: '+923372856143',
   store_deals_url: 'https://ronaq-deals.vercel.app',
   store_digital_url: 'https://ronaq-digital.vercel.app',
+  tokens_start: '100',
+  tokens_redeem_bonus: '100',
+  redeem_window_hours: '48',
 };
 
 async function loadSettings() {
@@ -152,9 +165,9 @@ async function loadKnowledge() {
   }
 }
 
-async function logChat(role, text) {
+async function logChat(role, text, clientId) {
   try {
-    await query('INSERT INTO agent_chats (role, text) VALUES ($1, $2)', [role, String(text).slice(0, 2000)]);
+    await query('INSERT INTO agent_chats (role, text, client_id) VALUES ($1, $2, $3)', [role, String(text).slice(0, 2000), clientId || null]);
   } catch (err) {
     // Logging must never break the reply.
     console.error('logChat failed:', err.message);
@@ -264,8 +277,8 @@ app.post('/api/agent/chat', async (req, res) => {
   }
 
   // Log both sides (best effort, never blocks the reply).
-  logChat('user', message);
-  logChat('assistant', answer.text);
+  logChat('user', message, clientId);
+  logChat('assistant', answer.text, clientId);
 
   res.json({ reply: answer.text, wa: answer.wa ? wa : null });
 });
@@ -290,18 +303,19 @@ function inviteCodeFor(clientId) {
   return hash.slice(0, 6);
 }
 
-async function getTokens(who) {
+async function getTokens(who, start) {
+  const startTokens = Number.isFinite(start) && start >= 0 ? start : TOKENS_START;
   const v = await getMemory(who, 'tokens');
   if (v === null || v === undefined || v === '') {
-    await saveMemory(who, 'tokens', String(TOKENS_START));
-    return TOKENS_START;
+    await saveMemory(who, 'tokens', String(startTokens));
+    return startTokens;
   }
   const n = parseInt(v, 10);
-  return Number.isFinite(n) ? n : TOKENS_START;
+  return Number.isFinite(n) ? n : startTokens;
 }
 
-async function addTokens(who, delta) {
-  const now = await getTokens(who);
+async function addTokens(who, delta, start) {
+  const now = await getTokens(who, start);
   const next = Math.max(0, now + delta);
   await saveMemory(who, 'tokens', String(next));
   return next;
@@ -323,7 +337,9 @@ app.get('/api/agent/account', async (req, res) => {
   const clientId = String(req.query.client_id || '').trim();
   if (!validClientId(clientId)) return res.status(400).json({ error: 'client_id chahiye.' });
   try {
-    const tokens = await getTokens(clientId);
+    const settings = await loadSettings();
+    const start = parseInt(settings.tokens_start, 10);
+    const tokens = await getTokens(clientId, Number.isFinite(start) ? start : undefined);
     const invite_code = await getInviteCode(clientId);
     res.json({ tokens, invite_code });
   } catch (err) {
@@ -352,21 +368,28 @@ app.post('/api/agent/redeem', async (req, res) => {
     if (already) {
       return res.status(400).json({ error: 'Ye code pehle hi redeem ho chuka hai.' });
     }
-    // The video's rule: redeem within 48 hours of joining.
+    // The video's rule: redeem within 48 hours of joining (admin can change
+    // the window from /admin Settings).
+    const settings = await loadSettings();
+    const bonus = parseInt(settings.tokens_redeem_bonus, 10);
+    const redeemBonus = Number.isFinite(bonus) && bonus >= 0 ? bonus : TOKENS_REDEEM_BONUS;
+    const windowH = parseInt(settings.redeem_window_hours, 10);
+    const redeemWindowMs = (Number.isFinite(windowH) && windowH > 0 ? windowH : 48) * 60 * 60 * 1000;
     const joined = await query(
       "SELECT updated_at FROM agent_memory WHERE who = $1 AND key = 'invite_code'",
       [clientId]
     );
     if (
       joined.rows.length &&
-      Date.now() - new Date(joined.rows[0].updated_at).getTime() > 48 * 60 * 60 * 1000
+      Date.now() - new Date(joined.rows[0].updated_at).getTime() > redeemWindowMs
     ) {
-      return res.status(400).json({ error: '48 ghante guzar gaye hain — code account banane ke 48 ghante ke andar redeem hota hai.' });
+      return res.status(400).json({ error: 'Waqt guzar gaya hai — code account banane ke baad wali muddat ke andar redeem hota hai.' });
     }
     await saveMemory(clientId, 'redeemed_' + code, '1');
-    const mine = await addTokens(clientId, TOKENS_REDEEM_BONUS);
-    await addTokens(owner, TOKENS_REDEEM_BONUS);
-    res.json({ ok: true, bonus: TOKENS_REDEEM_BONUS, tokens: mine });
+    const start = parseInt(settings.tokens_start, 10);
+    const mine = await addTokens(clientId, redeemBonus, Number.isFinite(start) ? start : undefined);
+    await addTokens(owner, redeemBonus, Number.isFinite(start) ? start : undefined);
+    res.json({ ok: true, bonus: redeemBonus, tokens: mine });
   } catch (err) {
     console.error('redeem failed:', err.message);
     res.status(500).json({ error: 'Redeem nahi hua. Dobara try karo.' });
@@ -483,8 +506,8 @@ app.post('/webhook/whatsapp', async (req, res) => {
           if (answer.remember) {
             await saveMemory('wa:' + from, answer.remember.key, answer.remember.value);
           }
-          logChat('user', '[WhatsApp] ' + text);
-          logChat('assistant', answer.text);
+          logChat('user', '[WhatsApp] ' + text, 'wa:' + from);
+          logChat('assistant', answer.text, 'wa:' + from);
           await sendWhatsAppMessage(from, answer.text);
         }
       }
@@ -591,7 +614,7 @@ app.get('/api/admin/settings', requireAdmin, async (req, res) => {
 
 app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   const body = req.body || {};
-  const allowed = ['agent_name', 'welcome_message', 'whatsapp_number', 'store_deals_url', 'store_digital_url'];
+  const allowed = ['agent_name', 'welcome_message', 'whatsapp_number', 'store_deals_url', 'store_digital_url', 'tokens_start', 'tokens_redeem_bonus', 'redeem_window_hours'];
   try {
     for (const key of allowed) {
       if (typeof body[key] === 'string' && body[key].trim() !== '') {
@@ -670,8 +693,16 @@ app.delete('/api/admin/knowledge/:id', requireAdmin, async (req, res) => {
 
 app.get('/api/admin/chats', requireAdmin, async (req, res) => {
   try {
+    const who = String(req.query.who || '').trim().slice(0, 80);
+    if (who) {
+      const result = await query(
+        'SELECT id, role, text, client_id, created_at FROM agent_chats WHERE client_id = $1 ORDER BY id ASC LIMIT 200',
+        [who]
+      );
+      return res.json({ chats: result.rows });
+    }
     const result = await query(
-      'SELECT id, role, text, created_at FROM agent_chats ORDER BY id DESC LIMIT 50',
+      'SELECT id, role, text, client_id, created_at FROM agent_chats ORDER BY id DESC LIMIT 50',
       []
     );
     res.json({ chats: result.rows.reverse() });
@@ -680,15 +711,93 @@ app.get('/api/admin/chats', requireAdmin, async (req, res) => {
   }
 });
 
+// All users: everyone who ever chatted or has saved memory (name, tokens,
+// invite code), with message counts and last activity — so the admin can
+// see every person using the app.
+app.get('/api/admin/users', requireAdmin, async (req, res) => {
+  try {
+    const mem = await query(
+      `SELECT who,
+        MAX(CASE WHEN key = 'name' THEN value END) AS name,
+        MAX(CASE WHEN key = 'tokens' THEN value END) AS tokens,
+        MAX(CASE WHEN key = 'invite_code' THEN value END) AS invite_code,
+        MAX(updated_at) AS last_seen
+       FROM agent_memory GROUP BY who ORDER BY last_seen DESC LIMIT 200`,
+      []
+    );
+    const chats = await query(
+      `SELECT client_id, COUNT(*)::int AS msgs, MAX(created_at) AS last_chat
+       FROM agent_chats WHERE client_id IS NOT NULL GROUP BY client_id`,
+      []
+    );
+    const byWho = {};
+    for (const row of mem.rows) {
+      byWho[row.who] = {
+        who: row.who,
+        name: row.name || '',
+        tokens: row.tokens === null ? null : parseInt(row.tokens, 10),
+        invite_code: row.invite_code || '',
+        msgs: 0,
+        last_seen: row.last_seen,
+      };
+    }
+    for (const row of chats.rows) {
+      if (!byWho[row.client_id]) {
+        byWho[row.client_id] = { who: row.client_id, name: '', tokens: null, invite_code: '', msgs: 0, last_seen: null };
+      }
+      byWho[row.client_id].msgs = row.msgs;
+      if (!byWho[row.client_id].last_seen || new Date(row.last_chat) > new Date(byWho[row.client_id].last_seen)) {
+        byWho[row.client_id].last_seen = row.last_chat;
+      }
+    }
+    const users = Object.values(byWho).sort(
+      (a, b) => new Date(b.last_seen || 0) - new Date(a.last_seen || 0)
+    );
+    res.json({ users });
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load users.' });
+  }
+});
+
+// Set one user's token balance (admin control over the token system).
+app.post('/api/admin/users/:who/tokens', requireAdmin, async (req, res) => {
+  const who = String(req.params.who || '').trim().slice(0, 80);
+  const tokens = parseInt(req.body && req.body.tokens, 10);
+  if (!who || !Number.isFinite(tokens) || tokens < 0 || tokens > 1000000) {
+    return res.status(400).json({ error: 'Sahi token number likho (0 se 1000000 tak).' });
+  }
+  try {
+    await saveMemory(who, 'tokens', String(tokens));
+    res.json({ ok: true, tokens });
+  } catch (err) {
+    res.status(500).json({ error: 'Could not set tokens.' });
+  }
+});
+
+// Delete one user's data (their saved memory and their chats).
+app.delete('/api/admin/users/:who', requireAdmin, async (req, res) => {
+  const who = String(req.params.who || '').trim().slice(0, 80);
+  if (!who) return res.status(400).json({ error: 'User chahiye.' });
+  try {
+    await query('DELETE FROM agent_memory WHERE who = $1', [who]);
+    await query('DELETE FROM agent_chats WHERE client_id = $1', [who]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Could not delete this user.' });
+  }
+});
+
 app.get('/api/admin/stats', requireAdmin, async (req, res) => {
   try {
     const k = await query("SELECT COUNT(*)::int AS n FROM agent_knowledge WHERE active = TRUE", []);
     const c = await query('SELECT COUNT(*)::int AS n FROM agent_chats', []);
     const t = await query("SELECT COUNT(*)::int AS n FROM agent_chats WHERE created_at >= NOW() - INTERVAL '1 day'", []);
+    const u = await query('SELECT COUNT(DISTINCT who)::int AS n FROM agent_memory', []);
     res.json({
       knowledge_active: k.rows[0].n,
       chats_total: c.rows[0].n,
       chats_today: t.rows[0].n,
+      users_total: u.rows[0].n,
     });
   } catch (err) {
     res.status(500).json({ error: 'Could not load stats.' });

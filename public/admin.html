@@ -76,6 +76,7 @@
     <div class="tabs">
       <button data-tab="settings" class="active">Settings</button>
       <button data-tab="knowledge">Knowledge</button>
+      <button data-tab="users">Users</button>
       <button data-tab="chats">Chats</button>
       <button id="logoutBtn" style="margin-left:auto">Log out</button>
     </div>
@@ -86,6 +87,7 @@
         <div class="stat"><b id="stKnowledge">–</b><span>Knowledge</span></div>
         <div class="stat"><b id="stChats">–</b><span>Total chats</span></div>
         <div class="stat"><b id="stToday">–</b><span>Today</span></div>
+        <div class="stat"><b id="stUsers">–</b><span>Users</span></div>
       </div>
       <label>Agent ka naam</label>
       <input id="setName" type="text">
@@ -97,6 +99,13 @@
       <input id="setDeals" type="text">
       <label>Ronaq Digital link</label>
       <input id="setDigital" type="text">
+      <h2 style="margin-top:18px">Token nizam</h2>
+      <label>Naye user ko shuru mein kitne tokens milen</label>
+      <input id="setTokensStart" type="number" min="0" max="1000000">
+      <label>Invite code redeem karne par kitne tokens milen (dono ko)</label>
+      <input id="setTokensBonus" type="number" min="0" max="1000000">
+      <label>Code kitne ghante ke andar redeem ho (join karne ke baad)</label>
+      <input id="setRedeemHours" type="number" min="1" max="720">
       <div class="err" id="setErr"></div>
       <div class="ok" id="setOk"></div>
       <button id="saveSettingsBtn">Save settings</button>
@@ -114,9 +123,18 @@
       <div id="kList" style="margin-top:16px"></div>
     </div>
 
+    <div class="card hidden" id="tab-users">
+      <h2>Users — App kaun use kar raha hai</h2>
+      <p class="hint">Har user ka naam, token balance, invite code, kitne messages aur aakhri dafa kab aaya. "Chats" par tap karo to us ki poori chat dikhe gi.</p>
+      <div id="userList" style="margin-top:10px"></div>
+      <button class="secondary" id="reloadUsersBtn">Reload</button>
+    </div>
+
     <div class="card hidden" id="tab-chats">
-      <h2>Recent chats</h2>
-      <p class="hint">Users ne kya poochha aur agent ne kya jawab diya — taaza 50.</p>
+      <h2>Chats</h2>
+      <p class="hint">Users ne kya poochha aur agent ne kya jawab diya. Kisi aik user ki chat dekhni ho to neeche se us ko chuno.</p>
+      <label>User chuno</label>
+      <select id="chatUserFilter" style="width:100%;padding:10px;border:1.5px solid #cfd6e4;border-radius:10px;margin-bottom:10px"></select>
       <div class="chat-log" id="chatLog"></div>
       <button class="secondary" id="reloadChatsBtn">Reload</button>
     </div>
@@ -151,7 +169,7 @@
   function showPanel() {
     $('authCard').classList.add('hidden');
     $('panel').classList.remove('hidden');
-    loadSettings(); loadKnowledge(); loadChats(); loadStats();
+    loadSettings(); loadKnowledge(); loadUsers(); loadChats(); loadStats();
   }
 
   $('authBtn').addEventListener('click', function () {
@@ -174,11 +192,12 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('.tabs button[data-tab]').forEach(function (x) { x.classList.remove('active'); });
       b.classList.add('active');
-      ['settings', 'knowledge', 'chats'].forEach(function (t) {
+      ['settings', 'knowledge', 'users', 'chats'].forEach(function (t) {
         $('tab-' + t).classList.toggle('hidden', t !== b.getAttribute('data-tab'));
       });
       if (b.getAttribute('data-tab') === 'chats') loadChats();
       if (b.getAttribute('data-tab') === 'knowledge') loadKnowledge();
+      if (b.getAttribute('data-tab') === 'users') loadUsers();
     });
   });
 
@@ -191,6 +210,9 @@
       $('setWa').value = s.whatsapp_number || '';
       $('setDeals').value = s.store_deals_url || '';
       $('setDigital').value = s.store_digital_url || '';
+      $('setTokensStart').value = s.tokens_start || '100';
+      $('setTokensBonus').value = s.tokens_redeem_bonus || '100';
+      $('setRedeemHours').value = s.redeem_window_hours || '48';
     });
   }
 
@@ -201,7 +223,10 @@
       welcome_message: $('setWelcome').value,
       whatsapp_number: $('setWa').value,
       store_deals_url: $('setDeals').value,
-      store_digital_url: $('setDigital').value
+      store_digital_url: $('setDigital').value,
+      tokens_start: $('setTokensStart').value,
+      tokens_redeem_bonus: $('setTokensBonus').value,
+      redeem_window_hours: $('setRedeemHours').value
     })}).then(function (r) {
       if (r.ok) show($('setOk'), 'Settings save ho gayi.');
       else show($('setErr'), r.data.error || 'Save nahi hui.');
@@ -214,6 +239,7 @@
       $('stKnowledge').textContent = r.data.knowledge_active;
       $('stChats').textContent = r.data.chats_total;
       $('stToday').textContent = r.data.chats_today;
+      $('stUsers').textContent = r.data.users_total;
     });
   }
 
@@ -259,8 +285,70 @@
     });
   });
 
+  function loadUsers() {
+    api('/api/admin/users').then(function (r) {
+      if (!r.ok) return;
+      var list = $('userList');
+      list.innerHTML = '';
+      if (r.data.users.length === 0) { list.textContent = 'Abhi koi user nahi.'; return; }
+      // Chats filter dropdown bhi isi list se bharta hai.
+      var sel = $('chatUserFilter');
+      var cur = sel.value;
+      sel.innerHTML = '';
+      var all = document.createElement('option'); all.value = ''; all.textContent = 'Sab users (taaza 50)'; sel.appendChild(all);
+      r.data.users.forEach(function (u) {
+        var div = document.createElement('div');
+        div.className = 'k-item';
+        var b = document.createElement('b'); b.textContent = u.name || u.who;
+        var p = document.createElement('p');
+        p.textContent = (u.name ? u.who + ' · ' : '') + 'Tokens: ' + (u.tokens === null ? '–' : u.tokens) + ' · Invite: ' + (u.invite_code || '–') + ' · Messages: ' + u.msgs + (u.last_seen ? ' · Aakhri: ' + new Date(u.last_seen).toLocaleString() : '');
+        var row = document.createElement('div');
+        var view = document.createElement('button');
+        view.className = 'small secondary'; view.textContent = 'Chats dekho';
+        view.addEventListener('click', function () { showUserChats(u.who); });
+        var setT = document.createElement('button');
+        setT.className = 'small secondary'; setT.textContent = 'Tokens badlo';
+        setT.addEventListener('click', function () {
+          var v = prompt('Is user ke tokens kitne kar doon?', String(u.tokens === null ? 100 : u.tokens));
+          if (v === null) return;
+          api('/api/admin/users/' + encodeURIComponent(u.who) + '/tokens', { method: 'POST', body: JSON.stringify({ tokens: parseInt(v, 10) }) }).then(function (rr) {
+            if (rr.ok) loadUsers(); else alert(rr.data.error || 'Save nahi hua.');
+          });
+        });
+        var del = document.createElement('button');
+        del.className = 'small danger'; del.textContent = 'Delete';
+        del.addEventListener('click', function () {
+          if (confirm('Is user ka saara data (chats + yaad-dasht) delete kar doon?')) {
+            api('/api/admin/users/' + encodeURIComponent(u.who), { method: 'DELETE' }).then(function () { loadUsers(); loadStats(); });
+          }
+        });
+        row.appendChild(view); row.appendChild(setT); row.appendChild(del);
+        div.appendChild(b); div.appendChild(p); div.appendChild(row);
+        list.appendChild(div);
+        var opt = document.createElement('option'); opt.value = u.who; opt.textContent = (u.name || u.who); sel.appendChild(opt);
+      });
+      if (cur) sel.value = cur;
+    });
+  }
+
+  $('reloadUsersBtn').addEventListener('click', loadUsers);
+
+  function showUserChats(who) {
+    document.querySelectorAll('.tabs button[data-tab]').forEach(function (x) { x.classList.remove('active'); });
+    document.querySelector('.tabs button[data-tab="chats"]').classList.add('active');
+    ['settings', 'knowledge', 'users', 'chats'].forEach(function (t) {
+      $('tab-' + t).classList.toggle('hidden', t !== 'chats');
+    });
+    $('chatUserFilter').value = who;
+    loadChats();
+  }
+
+  $('chatUserFilter').addEventListener('change', loadChats);
+
   function loadChats() {
-    api('/api/admin/chats').then(function (r) {
+    var who = $('chatUserFilter').value;
+    var url = '/api/admin/chats' + (who ? '?who=' + encodeURIComponent(who) : '');
+    api(url).then(function (r) {
       if (!r.ok) return;
       var log = $('chatLog');
       log.innerHTML = '';
@@ -268,15 +356,15 @@
       r.data.chats.forEach(function (c) {
         var div = document.createElement('div');
         div.className = 'row';
-        var who = document.createElement('b');
-        who.className = c.role === 'user' ? 'user' : 'bot';
-        who.textContent = c.role === 'user' ? 'User: ' : 'Agent: ';
+        var whoB = document.createElement('b');
+        whoB.textContent = (c.role === 'user' ? 'User: ' : 'Agent: ');
+        whoB.className = c.role === 'user' ? 'user' : 'bot';
         var txt = document.createElement('span');
         txt.textContent = c.text;
         var time = document.createElement('span');
         time.className = 'time';
-        time.textContent = '  — ' + new Date(c.created_at).toLocaleString();
-        div.appendChild(who); div.appendChild(txt); div.appendChild(time);
+        time.textContent = '  — ' + new Date(c.created_at).toLocaleString() + (c.client_id ? ' · ' + c.client_id : '');
+        div.appendChild(whoB); div.appendChild(txt); div.appendChild(time);
         log.appendChild(div);
       });
     });
