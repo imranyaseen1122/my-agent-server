@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Agent — Admin</title>
+<meta name="theme-color" content="#0a1f44">
+<link rel="icon" type="image/png" href="/logo-512.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f4f6fb; color: #1a1a2e; }
+  header { background: linear-gradient(135deg, #0a1f44, #123a6d); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  header img { width: 38px; height: 38px; border-radius: 10px; background: #fff; }
+  header .name { font-size: 18px; font-weight: 700; }
+  header .sub { font-size: 12px; color: #ffd700; }
+  header .spacer { flex: 1; }
+  header a { color: #ffd700; font-size: 13px; text-decoration: none; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border: 1px solid #e3e8f0; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  h2 { font-size: 17px; margin-bottom: 10px; color: #0a1f44; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input, textarea { width: 100%; border: 1.5px solid #cfd6e4; border-radius: 10px; padding: 10px 12px; font-size: 15px; outline: none; font-family: inherit; }
+  input:focus, textarea:focus { border-color: #0a1f44; }
+  textarea { min-height: 70px; resize: vertical; }
+  button { background: #0a1f44; color: #ffd700; border: none; border-radius: 10px; padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+  button.secondary { background: #fff; color: #0a1f44; border: 1.5px solid #0a1f44; }
+  button.danger { background: #fff; color: #b00020; border: 1.5px solid #b00020; }
+  button.small { padding: 6px 10px; font-size: 13px; margin: 4px 4px 0 0; }
+  .err { color: #b00020; font-size: 14px; margin-top: 10px; display: none; }
+  .ok { color: #0a7a3d; font-size: 14px; margin-top: 10px; display: none; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tabs button { margin: 0; background: #fff; color: #0a1f44; border: 1.5px solid #cfd6e4; }
+  .tabs button.active { background: #0a1f44; color: #ffd700; border-color: #0a1f44; }
+  .hidden { display: none; }
+  .stat-row { display: flex; gap: 10px; }
+  .stat { flex: 1; background: #f8f9fd; border: 1px solid #e3e8f0; border-radius: 12px; padding: 12px; text-align: center; }
+  .stat b { display: block; font-size: 24px; color: #0a1f44; }
+  .stat span { font-size: 12px; color: #666; }
+  .k-item { border: 1px solid #e3e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .k-item b { color: #0a1f44; }
+  .k-item p { font-size: 14px; color: #444; margin-top: 4px; white-space: pre-wrap; }
+  .k-item .off { color: #b00020; font-size: 12px; }
+  .chat-log { font-size: 14px; }
+  .chat-log .row { padding: 8px 0; border-bottom: 1px solid #eef1f6; }
+  .chat-log .row b.user { color: #0a1f44; }
+  .chat-log .row b.bot { color: #0a7a3d; }
+  .chat-log .time { color: #999; font-size: 11px; }
+  .hint { font-size: 13px; color: #666; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/logo-512.png" alt="logo" onerror="this.style.display='none'">
+  <div><div class="name">My Agent</div><div class="sub">Admin Panel</div></div>
+  <div class="spacer"></div>
+  <a href="/">← App kholo</a>
+</header>
+<main>
+  <!-- Login / setup -->
+  <div class="card" id="authCard">
+    <h2 id="authTitle">Admin Login</h2>
+    <p class="hint" id="authHint">Apna admin email aur password likho.</p>
+    <label>Email</label>
+    <input id="email" type="email" placeholder="admin email" autocomplete="username">
+    <label>Password</label>
+    <input id="password" type="password" placeholder="password (8+ characters)" autocomplete="current-password">
+    <div class="err" id="authErr"></div>
+    <div class="ok" id="authOk"></div>
+    <button id="authBtn">Log in</button>
+  </div>
+
+  <!-- Panel -->
+  <div id="panel" class="hidden">
+    <div class="tabs">
+      <button data-tab="settings" class="active">Settings</button>
+      <button data-tab="knowledge">Knowledge</button>
+      <button data-tab="chats">Chats</button>
+      <button id="logoutBtn" style="margin-left:auto">Log out</button>
+    </div>
+
+    <div class="card" id="tab-settings">
+      <h2>App Settings</h2>
+      <div class="stat-row" style="margin-bottom:10px">
+        <div class="stat"><b id="stKnowledge">–</b><span>Knowledge</span></div>
+        <div class="stat"><b id="stChats">–</b><span>Total chats</span></div>
+        <div class="stat"><b id="stToday">–</b><span>Today</span></div>
+      </div>
+      <label>Agent ka naam</label>
+      <input id="setName" type="text">
+      <label>Welcome message</label>
+      <textarea id="setWelcome"></textarea>
+      <label>WhatsApp number (jis par handoff jaye)</label>
+      <input id="setWa" type="text">
+      <label>Ronaq Deals link</label>
+      <input id="setDeals" type="text">
+      <label>Ronaq Digital link</label>
+      <input id="setDigital" type="text">
+      <div class="err" id="setErr"></div>
+      <div class="ok" id="setOk"></div>
+      <button id="saveSettingsBtn">Save settings</button>
+    </div>
+
+    <div class="card hidden" id="tab-knowledge">
+      <h2>Knowledge — Agent ko kya pata ho</h2>
+      <p class="hint">Yahan sawal aur jawab likho. User wohi sawal poochhe to agent yehi jawab de ga. Jo yahan nahi, woh WhatsApp par Imran se poochhwata hai.</p>
+      <label>Sawal</label>
+      <input id="kQ" type="text" placeholder="jaise: Token kya hai">
+      <label>Jawab</label>
+      <textarea id="kA" placeholder="jawab likho..."></textarea>
+      <div class="err" id="kErr"></div>
+      <button id="addKBtn">Add knowledge</button>
+      <div id="kList" style="margin-top:16px"></div>
+    </div>
+
+    <div class="card hidden" id="tab-chats">
+      <h2>Recent chats</h2>
+      <p class="hint">Users ne kya poochha aur agent ne kya jawab diya — taaza 50.</p>
+      <div class="chat-log" id="chatLog"></div>
+      <button class="secondary" id="reloadChatsBtn">Reload</button>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var isSetup = false;
+
+  function show(el, msg) { el.style.display = 'block'; el.textContent = msg; }
+  function hide(el) { el.style.display = 'none'; }
+
+  function api(path, opts) {
+    return fetch(path, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts || {}))
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); });
+  }
+
+  function checkStatus() {
+    api('/api/admin/status').then(function (r) {
+      if (!r.ok) { show($('authErr'), 'Database abhi ready nahi — aik minute baad dobara try karo.'); return; }
+      isSetup = !r.data.has_admin;
+      if (r.data.logged_in) { showPanel(); return; }
+      if (isSetup) {
+        $('authTitle').textContent = 'Create Admin Account';
+        $('authHint').textContent = 'Pehli dafa admin banao: apna admin email aur aik mazboot password (8+ characters) likho. Ye password sirf tumhe pata hoga — kahin likha nahi jaye ga.';
+        $('authBtn').textContent = 'Create admin';
+      }
+    });
+  }
+
+  function showPanel() {
+    $('authCard').classList.add('hidden');
+    $('panel').classList.remove('hidden');
+    loadSettings(); loadKnowledge(); loadChats(); loadStats();
+  }
+
+  $('authBtn').addEventListener('click', function () {
+    var email = $('email').value.trim();
+    var pw = $('password').value;
+    hide($('authErr')); hide($('authOk'));
+    if (!email || !pw) { show($('authErr'), 'Email aur password dono likho.'); return; }
+    var path = isSetup ? '/api/admin/setup' : '/api/admin/login';
+    api(path, { method: 'POST', body: JSON.stringify({ email: email, password: pw }) }).then(function (r) {
+      if (r.ok) { showPanel(); }
+      else show($('authErr'), r.data.error || 'Login nahi hua.');
+    });
+  });
+
+  $('logoutBtn').addEventListener('click', function () {
+    api('/api/admin/logout', { method: 'POST' }).then(function () { location.reload(); });
+  });
+
+  document.querySelectorAll('.tabs button[data-tab]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.tabs button[data-tab]').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      ['settings', 'knowledge', 'chats'].forEach(function (t) {
+        $('tab-' + t).classList.toggle('hidden', t !== b.getAttribute('data-tab'));
+      });
+      if (b.getAttribute('data-tab') === 'chats') loadChats();
+      if (b.getAttribute('data-tab') === 'knowledge') loadKnowledge();
+    });
+  });
+
+  function loadSettings() {
+    api('/api/admin/settings').then(function (r) {
+      if (!r.ok) return;
+      var s = r.data.settings;
+      $('setName').value = s.agent_name || '';
+      $('setWelcome').value = s.welcome_message || '';
+      $('setWa').value = s.whatsapp_number || '';
+      $('setDeals').value = s.store_deals_url || '';
+      $('setDigital').value = s.store_digital_url || '';
+    });
+  }
+
+  $('saveSettingsBtn').addEventListener('click', function () {
+    hide($('setErr')); hide($('setOk'));
+    api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({
+      agent_name: $('setName').value,
+      welcome_message: $('setWelcome').value,
+      whatsapp_number: $('setWa').value,
+      store_deals_url: $('setDeals').value,
+      store_digital_url: $('setDigital').value
+    })}).then(function (r) {
+      if (r.ok) show($('setOk'), 'Settings save ho gayi.');
+      else show($('setErr'), r.data.error || 'Save nahi hui.');
+    });
+  });
+
+  function loadStats() {
+    api('/api/admin/stats').then(function (r) {
+      if (!r.ok) return;
+      $('stKnowledge').textContent = r.data.knowledge_active;
+      $('stChats').textContent = r.data.chats_total;
+      $('stToday').textContent = r.data.chats_today;
+    });
+  }
+
+  function loadKnowledge() {
+    api('/api/admin/knowledge').then(function (r) {
+      if (!r.ok) return;
+      var list = $('kList');
+      list.innerHTML = '';
+      r.data.knowledge.forEach(function (item) {
+        var div = document.createElement('div');
+        div.className = 'k-item';
+        var b = document.createElement('b'); b.textContent = item.question;
+        var p = document.createElement('p'); p.textContent = item.answer;
+        var row = document.createElement('div');
+        var toggle = document.createElement('button');
+        toggle.className = 'small secondary';
+        toggle.textContent = item.active ? 'Band karo' : 'Chalao';
+        toggle.addEventListener('click', function () {
+          api('/api/admin/knowledge/' + item.id, { method: 'PUT', body: JSON.stringify({ question: item.question, answer: item.answer, active: !item.active }) }).then(loadKnowledge);
+        });
+        var del = document.createElement('button');
+        del.className = 'small danger';
+        del.textContent = 'Delete';
+        del.addEventListener('click', function () {
+          if (confirm('Delete kar doon?')) api('/api/admin/knowledge/' + item.id, { method: 'DELETE' }).then(function () { loadKnowledge(); loadStats(); });
+        });
+        row.appendChild(toggle); row.appendChild(del);
+        div.appendChild(b);
+        if (!item.active) { var off = document.createElement('span'); off.className = 'off'; off.textContent = ' (band hai)'; div.appendChild(off); }
+        div.appendChild(p); div.appendChild(row);
+        list.appendChild(div);
+      });
+    });
+  }
+
+  $('addKBtn').addEventListener('click', function () {
+    hide($('kErr'));
+    var q = $('kQ').value.trim(), a = $('kA').value.trim();
+    if (!q || !a) { show($('kErr'), 'Sawal aur jawab dono likho.'); return; }
+    api('/api/admin/knowledge', { method: 'POST', body: JSON.stringify({ question: q, answer: a }) }).then(function (r) {
+      if (r.ok) { $('kQ').value = ''; $('kA').value = ''; loadKnowledge(); loadStats(); }
+      else show($('kErr'), r.data.error || 'Add nahi hua.');
+    });
+  });
+
+  function loadChats() {
+    api('/api/admin/chats').then(function (r) {
+      if (!r.ok) return;
+      var log = $('chatLog');
+      log.innerHTML = '';
+      if (r.data.chats.length === 0) { log.textContent = 'Abhi koi chat nahi.'; return; }
+      r.data.chats.forEach(function (c) {
+        var div = document.createElement('div');
+        div.className = 'row';
+        var who = document.createElement('b');
+        who.className = c.role === 'user' ? 'user' : 'bot';
+        who.textContent = c.role === 'user' ? 'User: ' : 'Agent: ';
+        var txt = document.createElement('span');
+        txt.textContent = c.text;
+        var time = document.createElement('span');
+        time.className = 'time';
+        time.textContent = '  — ' + new Date(c.created_at).toLocaleString();
+        div.appendChild(who); div.appendChild(txt); div.appendChild(time);
+        log.appendChild(div);
+      });
+    });
+  }
+
+  $('reloadChatsBtn').addEventListener('click', loadChats);
+
+  checkStatus();
+})();
+</script>
+</body>
+</html>
