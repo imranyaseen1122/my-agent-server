@@ -338,6 +338,7 @@
         <button data-tab="connectors">Connectors</button>
         <button data-tab="invite">Invite &amp; Redeem</button>
         <button data-tab="about">About</button>
+        <button data-tab="shortcuts">Shortcuts</button>
       </div>
       <div class="set-panel">
         <div id="tab-general">
@@ -363,6 +364,12 @@
         <div id="tab-about" class="hidden">
           <div class="set-row"><span class="lbl">App</span><span class="val">My Agent v1.1</span></div>
           <div class="set-note">My Agent — Imran ka personal AI assistant. Sawal poochho, store aur Muse AI ke baare mein jaano, aur woh aap ko yaad rakhta hai.<br><br><a href="https://ronaq-deals.vercel.app" target="_blank" rel="noopener">Ronaq Deals</a> · <a href="https://ronaq-digital.vercel.app" target="_blank" rel="noopener">Ronaq Digital</a></div>
+        </div>
+        <div id="tab-shortcuts" class="hidden">
+          <div class="set-row"><span class="lbl">Ctrl + K</span><span class="val">Chat box par jao</span></div>
+          <div class="set-row"><span class="lbl">Enter</span><span class="val">Message bhejo</span></div>
+          <div class="set-row"><span class="lbl">Esc</span><span class="val">Window band karo</span></div>
+          <div class="set-note">Shortcuts sirf computer (keyboard) par chalte hain — mobile par nahi.</div>
         </div>
       </div>
     </div>
@@ -760,13 +767,26 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('.set-menu button').forEach(function (x) { x.classList.remove('active'); });
       b.classList.add('active');
-      ['general', 'connectors', 'invite', 'about'].forEach(function (t) {
+      ['general', 'connectors', 'invite', 'about', 'shortcuts'].forEach(function (t) {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== b.getAttribute('data-tab'));
       });
     });
   });
   document.getElementById('settingsLogout').addEventListener('click', function () {
     document.getElementById('signOutBtn').click();
+  });
+  // Keyboard shortcuts (video 2: Settings mein shortcuts) — Ctrl+K chat box
+  // par le jata hai, Esc khuli window band karta hai.
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      var chat = document.getElementById('chatView');
+      if (chat && !chat.classList.contains('hidden')) { e.preventDefault(); document.getElementById('input').focus(); }
+    }
+    if (e.key === 'Escape') {
+      settingsModal.classList.add('hidden');
+      var rm = document.getElementById('redeemModal');
+      if (rm) rm.classList.add('hidden');
+    }
   });
   document.querySelectorAll('[data-ask]').forEach(function (b) {
     b.addEventListener('click', function () {
