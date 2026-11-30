@@ -120,9 +120,9 @@ function builtIn(q, ctx) {
   if (hasAny(q, ['madad', 'help', 'kya kar sakte', 'kya kya', 'kia kar', 'kia kr', 'what can you do', 'مدد', 'کیا کر سکتے ہو'])) {
     return {
       text: pick(lang, {
-        en: 'I can do this:\n- Answer questions (what I don\'t know, I ask the AI)\n- Make a photo (tap 🖼️)\n- Read answers aloud (tap 🔊 Listen) and talk by voice (tap 🎤)\n- Explain Muse AI — account, tokens, video, voice\n- Remember you\nJust write your question!',
-        roman: 'Main ye kar sakta hoon:\n- Sawalon ke jawab dena (jo nahi janta, AI se poochh kar batata hoon)\n- Photo banana (🖼️ dabao)\n- Voice mein jawab sunana (🔊 Suno dabao) aur bol kar baat karna (🎤 dabao)\n- Muse AI ke baare mein samjhana — account, token, video, voice\n- Aap ko yaad rakhna\nBas sawal likho!',
-        ur: 'میں یہ کر سکتا ہوں:\n- سوالوں کے جواب دینا (جو نہیں جانتا، اے آئی سے پوچھ کر بتاتا ہوں)\n- تصویر بنانا (🖼️ دباؤ)\n- جواب آواز میں سنانا (🔊 سنو دباؤ) اور بول کر بات کرنا (🎤 دباؤ)\n- میوز اے آئی کے بارے میں سمجھانا — اکاؤنٹ، ٹوکن، ویڈیو، آواز\n- آپ کو یاد رکھنا\nبس سوال لکھو!',
+        en: 'I can do this:\n- Answer questions (what I don\'t know, I ask the AI)\n- Make a photo (tap 🖼️)\n- Make a video prompt (tap 🎬)\n- Browse the web with my own browser (tap 🌐 Browser)\n- Read answers aloud (tap 🔊 Listen) and talk by voice (tap 🎤)\n- Explain Muse AI — account, tokens, video, voice\n- Remember you\nJust write your question!',
+        roman: 'Main ye kar sakta hoon:\n- Sawalon ke jawab dena (jo nahi janta, AI se poochh kar batata hoon)\n- Photo banana (🖼️ dabao)\n- Video ka prompt banana (🎬 dabao)\n- Apne browser se web dekhna (🌐 Browser dabao)\n- Voice mein jawab sunana (🔊 Suno dabao) aur bol kar baat karna (🎤 dabao)\n- Muse AI ke baare mein samjhana — account, token, video, voice\n- Aap ko yaad rakhna\nBas sawal likho!',
+        ur: 'میں یہ کر سکتا ہوں:\n- سوالوں کے جواب دینا (جو نہیں جانتا، اے آئی سے پوچھ کر بتاتا ہوں)\n- تصویر بنانا (🖼️ دباؤ)\n- ویڈیو کا پرامپٹ بنانا (🎬 دباؤ)\n- اپنے براؤزر سے ویب دیکھنا (🌐 براؤزر دباؤ)\n- جواب آواز میں سنانا (🔊 سنو دباؤ) اور بول کر بات کرنا (🎤 دباؤ)\n- میوز اے آئی کے بارے میں سمجھانا — اکاؤنٹ، ٹوکن، ویڈیو، آواز\n- آپ کو یاد رکھنا\nبس سوال لکھو!',
       }),
       wa: false,
     };
@@ -178,9 +178,21 @@ function builtIn(q, ctx) {
   if (hasAny(q, ['video', 'clip', 'reel', 'short', 'ویڈیو', 'کلپ', 'ریل'])) {
     return {
       text: pick(lang, {
-        en: "My Agent doesn't make videos itself — but this is how a video is made: write a prompt — like \"a man making tea\" — and the AI makes a short clip of one scene (one clip is 8 seconds). Videos can also be made from your photo. Music/audio is added separately.",
-        roman: 'My Agent khud video nahi banata — lekin video aise banti hai: prompt likho — jaise "aik aadmi chai bana raha hai" — AI aik scene ki chhoti clip banata hai (aik clip 8 second ki). Apni photo se bhi video banti hai. Music/audio alag se lagta hai.',
-        ur: 'مائی ایجنٹ خود ویڈیو نہیں بناتا — لیکن ویڈیو ایسے بنتی ہے: پرامپٹ لکھو — جیسے "ایک آدمی چائے بنا رہا ہے" — اے آئی ایک سین کی چھوٹی کلپ بناتا ہے (ایک کلپ 8 سیکنڈ کی)۔ اپنی تصویر سے بھی ویڈیو بنتی ہے۔ موسیقی/آواز الگ سے لگتی ہے۔',
+        en: "Tap the 🎬 Video button below and write what video you want — I will write the exact prompt, then you make it free in Google Flow (one clip is 8 seconds, one scene). The app itself cannot render video.",
+        roman: 'Neeche 🎬 Video wala button dabao aur likho kaisi video chahiye — main exact prompt likh doon ga, phir Google Flow mein muft video ban jaye gi (aik clip 8 second, aik scene). App khud video nahi banata.',
+        ur: 'نیچے 🎬 ویڈیو والا بٹن دباؤ اور لکھو کیسی ویڈیو چاہیے — میں صحیح پرامپٹ لکھ دوں گا، پھر گوگل فلو میں مفت ویڈیو بن جائے گی (ایک کلپ 8 سیکنڈ، ایک سین)۔ ایپ خود ویڈیو نہیں بناتی۔',
+      }),
+      wa: false,
+    };
+  }
+
+  // Browser — My Agent Browser
+  if (hasAny(q, ['browser', 'browse', 'search', 'web', 'internet', 'google', 'براؤزر', 'تلاش', 'سرچ'])) {
+    return {
+      text: pick(lang, {
+        en: "My Agent has its own browser — tap 🌐 Browser above. Write a topic or paste a link, and the agent opens the page and tells you what it says. You can also ask questions about the page.",
+        roman: 'My Agent ka apna browser hai — upar 🌐 Browser dabao. Koi topic likho ya link paste karo, agent page khol kar bataye ga us mein kya likha hai. Page ke baare mein sawal bhi poochh sakte ho.',
+        ur: 'مائی ایجنٹ کا اپنا براؤزر ہے — اوپر 🌐 براؤزر دباؤ۔ کوئی موضوع لکھو یا لنک پیسٹ کرو، ایجنٹ صفحہ کھول کر بتائے گا اس میں کیا لکھا ہے۔ صفحے کے بارے میں سوال بھی پوچھ سکتے ہو۔',
       }),
       wa: false,
     };

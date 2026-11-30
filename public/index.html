@@ -176,15 +176,6 @@
   }
   .composer button:disabled { opacity: .5; cursor: default; }
   .note { text-align: center; font-size: 11px; color: #999; padding: 6px 0 2px; }
-  /* Floating WhatsApp button: one tap opens the agent chat directly in
-     the mobile WhatsApp app (plain wa.me link, no prefilled text). */
-  .wa-float {
-    position: fixed; right: 16px; bottom: 96px; z-index: 50;
-    background: #25d366; color: #fff; text-decoration: none;
-    font-weight: 700; font-size: 14px; padding: 12px 18px; border-radius: 28px;
-    box-shadow: 0 4px 14px rgba(0,0,0,.25); display: flex; align-items: center; gap: 8px;
-  }
-  .wa-float svg { width: 20px; height: 20px; flex-shrink: 0; }
   @media (min-width: 900px) {
     .msg { font-size: 16px; }
   }
@@ -260,6 +251,7 @@
     <div class="spacer"></div>
     <span class="token-chip" id="tokenChip" title="Your tokens">🪙 100</span>
     <button class="icon-btn" id="feedBtn" title="Feed">📰 Feed</button>
+    <button class="icon-btn" id="browserBtn" title="My Agent Browser">🌐 Browser</button>
     <button class="icon-btn" id="settingsBtn" title="Settings">⚙️ Settings</button>
     <button class="signout" id="signOutBtn">Sign out</button>
     <a class="admin-link" href="/admin">Admin</a>
@@ -278,6 +270,7 @@
       <input id="input" type="text" placeholder="Write here..." autocomplete="off" maxlength="1000">
       <button id="micBtn" title="Speak to write">🎤</button>
       <button id="imgBtn" title="Make a photo">🖼️</button>
+      <button id="videoBtn" title="Make a video">🎬</button>
       <button id="send" title="Send">➤</button>
     </div>
     <div class="note">My Agent is an auto-helper — what I don't know yet, I'm learning.</div>
@@ -309,6 +302,39 @@
       <span class="tag">FOR NOW</span>
       <h3>Your feed isn't quite ready yet</h3>
       <div>Your Feed is still being built — as you chat and tell me what you like, news and updates for you will appear here.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= BROWSER (My Agent Browser) ======================= -->
+<div id="browserView" class="hidden">
+  <header>
+    <div>
+      <div class="name">My Agent Browser</div>
+      <div class="sub">The agent's own browser</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="browserBackBtn">← Chat</button>
+  </header>
+  <div class="feed-wrap">
+    <h2>My Agent Browser</h2>
+    <div class="feed-sub">Write a topic or paste a link — the agent opens the page and tells you what it says.</div>
+    <div class="feed-prompt">
+      <textarea id="browserQuery" placeholder="Write a topic or paste a link... (like: Mailsi, or https://...)"></textarea>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+        <button class="set-btn" id="browserGoBtn">Open</button>
+        <span id="browserStatus" style="font-size:13px; color:#666;"></span>
+      </div>
+    </div>
+    <div id="browserResults" style="margin-top:14px;"></div>
+    <div id="browserPage" style="margin-top:14px;" class="hidden">
+      <div id="browserPageTitle" style="font-weight:700; font-size:16px;"></div>
+      <div id="browserPageText" style="font-size:14px; color:#333; white-space:pre-wrap; margin-top:8px; max-height:320px; overflow:auto;"></div>
+      <div style="margin-top:10px; display:flex; gap:8px;">
+        <input id="browserAsk" type="text" placeholder="Ask about this page..." style="flex:1; border:1.5px solid #d4af37; border-radius:20px; padding:10px 14px; font-size:15px; outline:none;">
+        <button class="set-btn" id="browserAskBtn">Ask</button>
+      </div>
+      <div id="browserAnswer" style="margin-top:10px; font-size:14px;"></div>
     </div>
   </div>
 </div>
@@ -378,6 +404,28 @@
       </div>
       <button id="redeemConfirm" class="btn-black" style="width:100%; background:#111; color:#fff; border:none; border-radius:12px; padding:14px; font-size:16px; font-weight:600; cursor:pointer; margin-top:16px;">Confirm</button>
       <div class="redeem-msg" id="redeemMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= MAKE A VIDEO ======================= -->
+<div id="videoModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head"><h2>Make a video</h2><button class="modal-x" id="videoClose">×</button></div>
+    <div class="redeem-wrap">
+      <div class="gift">🎬</div>
+      <p>Write what video you want — one scene. The agent writes the exact prompt, then you make the video free in Google Flow.</p>
+      <textarea id="videoDesc" placeholder="Like: a man making tea in a village..." style="width:100%; min-height:70px; border:1.5px solid #d4af37; border-radius:12px; padding:10px 12px; font-size:15px; outline:none; resize:vertical;"></textarea>
+      <button id="videoMakeBtn" class="btn-black" style="width:100%; background:#111; color:#fff; border:none; border-radius:12px; padding:14px; font-size:16px; font-weight:600; cursor:pointer; margin-top:12px;">Make video prompt</button>
+      <div id="videoOut" class="hidden" style="margin-top:14px;">
+        <div id="videoPrompt" style="font-size:14px; background:#f7f7f7; border:1px solid #ddd; border-radius:10px; padding:12px; white-space:pre-wrap;"></div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="set-btn" id="videoCopyBtn">Copy prompt</button>
+          <a class="set-btn" id="videoFlowLink" href="https://flow.google.com" target="_blank" rel="noopener" style="text-decoration:none; text-align:center;">Open Flow →</a>
+        </div>
+        <div class="set-note">In Flow: paste the prompt, make the 8-second clip. The app itself cannot render video free.</div>
+      </div>
+      <div class="redeem-msg" id="videoMsg"></div>
     </div>
   </div>
 </div>
@@ -636,6 +684,87 @@
     };
     rec.onerror = function () { addMsg("I didn't catch that — speak again or type it.", 'bot'); };
     try { rec.start(); } catch (e) { addMsg("The mic didn't open — try again.", 'bot'); }
+  });
+
+  // ---- Make a video: agent writes the exact Flow prompt ----
+  var videoModal = document.getElementById('videoModal');
+  document.getElementById('videoBtn').addEventListener('click', function () { videoModal.classList.remove('hidden'); });
+  document.getElementById('videoClose').addEventListener('click', function () { videoModal.classList.add('hidden'); });
+  videoModal.addEventListener('click', function (e) { if (e.target === videoModal) videoModal.classList.add('hidden'); });
+  document.getElementById('videoMakeBtn').addEventListener('click', async function () {
+    var desc = document.getElementById('videoDesc').value.trim();
+    var msg = document.getElementById('videoMsg');
+    if (!desc) { msg.textContent = 'First write what video you want.'; return; }
+    msg.textContent = 'Writing your prompt...';
+    var p = null;
+    if (geminiKey) {
+      p = await geminiText('Write ONE single-scene video prompt for Google Flow (Veo) from this idea, in English, cinematic, one scene only, 8 seconds, no text on screen: ' + desc + '. Reply with only the prompt, nothing else.');
+    }
+    if (!p) p = 'A cinematic 8-second video, one scene: ' + desc + '. Realistic, natural light, no text on screen.';
+    document.getElementById('videoPrompt').textContent = p;
+    document.getElementById('videoOut').classList.remove('hidden');
+    msg.textContent = '';
+  });
+  document.getElementById('videoCopyBtn').addEventListener('click', function () {
+    var t = document.getElementById('videoPrompt').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t);
+    document.getElementById('videoMsg').textContent = 'Prompt copied.';
+  });
+
+  // ---- My Agent Browser: search a topic or open a link ----
+  var browserView = document.getElementById('browserView');
+  document.getElementById('browserBtn').addEventListener('click', function () { chatView.classList.add('hidden'); browserView.classList.remove('hidden'); });
+  document.getElementById('browserBackBtn').addEventListener('click', function () { browserView.classList.add('hidden'); chatView.classList.remove('hidden'); });
+  var currentPageText = '';
+  document.getElementById('browserGoBtn').addEventListener('click', async function () {
+    var q = document.getElementById('browserQuery').value.trim();
+    var st = document.getElementById('browserStatus');
+    var res = document.getElementById('browserResults');
+    var pg = document.getElementById('browserPage');
+    if (!q) { st.textContent = 'Write a topic or paste a link first.'; return; }
+    st.textContent = 'Opening...'; res.innerHTML = ''; pg.classList.add('hidden');
+    document.getElementById('browserAnswer').textContent = '';
+    try {
+      if (/^https?:\/\//i.test(q)) {
+        var r = await fetch('/api/agent/browse?url=' + encodeURIComponent(q));
+        var d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Could not open the page.');
+        st.textContent = '';
+        document.getElementById('browserPageTitle').textContent = d.title || q;
+        document.getElementById('browserPageText').textContent = d.text || 'No readable text on this page.';
+        currentPageText = d.text || '';
+        pg.classList.remove('hidden');
+      } else {
+        var r2 = await fetch('/api/agent/search?q=' + encodeURIComponent(q));
+        var d2 = await r2.json();
+        if (!r2.ok) throw new Error(d2.error || 'Search failed.');
+        st.textContent = (d2.results && d2.results.length) ? '' : 'Nothing found — try other words.';
+        res.innerHTML = '';
+        (d2.results || []).forEach(function (it) {
+          var card = document.createElement('div');
+          card.className = 'feed-card';
+          card.style.cursor = 'pointer';
+          card.innerHTML = '<h3></h3><div></div>';
+          card.querySelector('h3').textContent = it.title;
+          card.querySelector('div').textContent = it.snippet || '';
+          card.addEventListener('click', function () {
+            document.getElementById('browserQuery').value = it.url;
+            document.getElementById('browserGoBtn').click();
+          });
+          res.appendChild(card);
+        });
+      }
+    } catch (e) { st.textContent = e.message || 'Something went wrong. Try again.'; }
+  });
+  document.getElementById('browserAskBtn').addEventListener('click', async function () {
+    var q = document.getElementById('browserAsk').value.trim();
+    var ans = document.getElementById('browserAnswer');
+    if (!q) { ans.textContent = 'Write your question about this page.'; return; }
+    if (!currentPageText) { ans.textContent = 'Open a page first.'; return; }
+    if (!geminiKey) { ans.textContent = 'The AI is still being prepared — try again in a little while.'; return; }
+    ans.textContent = 'Reading the page...';
+    var g = await geminiText('Here is a web page:\n\n' + currentPageText.slice(0, 4000) + '\n\nQuestion: ' + q + '\nAnswer short, in the same language as the question.');
+    ans.textContent = g || 'I could not read an answer from this page — try other words.';
   });
 
   sendBtn.addEventListener('click', function () { ask(input.value.trim()); });

@@ -310,6 +310,50 @@ app.get('/api/config', (req, res) => {
   });
 });
 
+// My Agent Browser: open a public page and return readable text.
+app.get('/api/agent/browse', async (req, res) => {
+  const url = String(req.query.url || '').trim();
+  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'Give a full link starting with http.' });
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 7000);
+    const r = await fetch(url, { signal: ctrl.signal, headers: { 'User-Agent': 'MyAgentBrowser/1.0' }, redirect: 'follow' });
+    clearTimeout(t);
+    if (!r.ok) return res.status(502).json({ error: 'That page did not open (' + r.status + ').' });
+    const html = await r.text();
+    const title = ((html.match(/<title[^>]*>([\s\S]{0,200}?)<\/title>/i) || [])[1] || '').replace(/\s+/g, ' ').trim();
+    let text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<(noscript|template)[\s\S]*?<\/(noscript|template)>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/\s+/g, ' ').trim();
+    if (text.length > 6000) text = text.slice(0, 6000);
+    res.json({ title, text, url });
+  } catch (e) { res.status(502).json({ error: 'That page did not open. Check the link and try again.' }); }
+});
+
+// My Agent Browser: search a topic (Wikipedia, free, no key).
+app.get('/api/agent/search', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q) return res.status(400).json({ error: 'Write something to search.' });
+  const isUrdu = /[\u0600-\u06FF]/.test(q);
+  const host = isUrdu ? 'ur.wikipedia.org' : 'en.wikipedia.org';
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 7000);
+    const r = await fetch('https://' + host + '/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(q) + '&format=json&srlimit=5', { signal: ctrl.signal, headers: { 'User-Agent': 'MyAgentBrowser/1.0' } });
+    clearTimeout(t);
+    if (!r.ok) return res.status(502).json({ error: 'Search did not answer. Try again.' });
+    const d = await r.json();
+    const results = ((d.query && d.query.search) || []).map(s => ({
+      title: s.title,
+      snippet: (s.snippet || '').replace(/<[^>]+>/g, ''),
+      url: 'https://' + host + '/wiki/' + encodeURIComponent(s.title.replace(/ /g, '_')),
+    }));
+    res.json({ results });
+  } catch (e) { res.status(502).json({ error: 'Search did not answer. Try again.' }); }
+});
+
 app.post('/api/agent/chat', async (req, res) => {
   const message = String((req.body && req.body.message) || '').trim();
   if (!message) return res.status(400).json({ error: 'Please write a message first.' });
