@@ -97,16 +97,24 @@ function builtIn(q, ctx) {
   // Tokens
   if (hasAny(q, ['token', 'tokens', 'redeem', 'code'])) {
     return {
-      text: 'Token Muse ki currency hai — har jawab, photo aur video par token kharch hote hain. Video par sab se zyada lagte hain. Free plan mein limited token milte hain. Redeem code se bonus token mil sakte hain — code Settings → General → Redeem mein daalna hota hai, account banane ke 48 ghante ke andar. Offer badal sakta hai, is liye apne account mein balance khud check karo. Password ya code kabhi kisi ko mat do.',
+      text: 'Token My Agent ki currency hai — har user ko shuru mein 100 tokens milte hain. Dost ka invite code redeem karo to dono ko +100 tokens milte hain (account banane ke 48 ghante ke andar). Apna code aur balance dekhne ke liye upar ⚙️ Settings → Invite & Redeem kholo. Password ya code kabhi kisi ko mat do.',
       wa: false,
+    };
+  }
+
+  // Photo / image banana — My Agent mein abhi nahi hai (saaf jawab).
+  if (hasAny(q, ['photo', 'image', 'tasveer', 'pic', 'picture', 'images', 'photos'])) {
+    return {
+      text: 'My Agent abhi photo nahi bana sakta — ye feature is app mein nahi hai. Photo ya video banwani ho to Imran se WhatsApp par rabta karein — woh video editor hain, woh bana denge.',
+      wa: true,
     };
   }
 
   // Video
   if (hasAny(q, ['video', 'clip', 'reel', 'short'])) {
     return {
-      text: 'Video banane ke liye prompt likho — jaise "aik aadmi chai bana raha hai" — AI chhoti video clips banata hai (aik clip 8 second ki, aik scene). Apni photo se bhi video banti hai. Music/audio alag se lagta hai. Video par token zyada lagte hain.',
-      wa: false,
+      text: 'My Agent khud video nahi banata — lekin video aise banti hai: prompt likho — jaise "aik aadmi chai bana raha hai" — AI aik scene ki chhoti clip banata hai (aik clip 8 second ki). Apni photo se bhi video banti hai. Music/audio alag se lagta hai. Video banwani ho to Imran se WhatsApp par rabta karein — woh video editor hain.',
+      wa: true,
     };
   }
 

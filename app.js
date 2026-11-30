@@ -271,6 +271,135 @@ app.post('/api/agent/chat', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// Tokens, invite codes & per-user settings (video jaisa nizam)
+//
+// Every user starts with 100 tokens. A friend's invite code, redeemed within
+// 48 hours of joining, gives BOTH sides +100 tokens. Balances and codes live
+// in the existing agent_memory table — no new tables needed.
+// ---------------------------------------------------------------------------
+
+const TOKENS_START = 100;
+const TOKENS_REDEEM_BONUS = 100;
+
+function inviteCodeFor(clientId) {
+  const hash = crypto
+    .createHash('sha256')
+    .update('myagent-invite:' + clientId)
+    .digest('hex')
+    .toUpperCase();
+  return hash.slice(0, 6);
+}
+
+async function getTokens(who) {
+  const v = await getMemory(who, 'tokens');
+  if (v === null || v === undefined || v === '') {
+    await saveMemory(who, 'tokens', String(TOKENS_START));
+    return TOKENS_START;
+  }
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? n : TOKENS_START;
+}
+
+async function addTokens(who, delta) {
+  const now = await getTokens(who);
+  const next = Math.max(0, now + delta);
+  await saveMemory(who, 'tokens', String(next));
+  return next;
+}
+
+async function getInviteCode(who) {
+  const existing = await getMemory(who, 'invite_code');
+  if (existing) return existing;
+  const code = inviteCodeFor(who);
+  await saveMemory(who, 'invite_code', code);
+  return code;
+}
+
+function validClientId(id) {
+  return typeof id === 'string' && id.trim().length > 0 && id.trim().length <= 80;
+}
+
+app.get('/api/agent/account', async (req, res) => {
+  const clientId = String(req.query.client_id || '').trim();
+  if (!validClientId(clientId)) return res.status(400).json({ error: 'client_id chahiye.' });
+  try {
+    const tokens = await getTokens(clientId);
+    const invite_code = await getInviteCode(clientId);
+    res.json({ tokens, invite_code });
+  } catch (err) {
+    res.status(500).json({ error: 'Account load nahi hua.' });
+  }
+});
+
+app.post('/api/agent/redeem', async (req, res) => {
+  const clientId = String((req.body && req.body.client_id) || '').trim();
+  const code = String((req.body && req.body.code) || '').trim().toUpperCase();
+  if (!validClientId(clientId)) return res.status(400).json({ error: 'client_id chahiye.' });
+  if (!/^[A-Z0-9]{6}$/.test(code)) return res.status(400).json({ error: 'Code 6 harf ka hota hai.' });
+  try {
+    const ownerRow = await query(
+      "SELECT who FROM agent_memory WHERE key = 'invite_code' AND value = $1 LIMIT 1",
+      [code]
+    );
+    if (ownerRow.rows.length === 0) {
+      return res.status(404).json({ error: 'Ye code ghalat hai. Code dobara check karo.' });
+    }
+    const owner = ownerRow.rows[0].who;
+    if (owner === clientId) {
+      return res.status(400).json({ error: 'Apna code khud redeem nahi kar sakte.' });
+    }
+    const already = await getMemory(clientId, 'redeemed_' + code);
+    if (already) {
+      return res.status(400).json({ error: 'Ye code pehle hi redeem ho chuka hai.' });
+    }
+    // The video's rule: redeem within 48 hours of joining.
+    const joined = await query(
+      "SELECT updated_at FROM agent_memory WHERE who = $1 AND key = 'invite_code'",
+      [clientId]
+    );
+    if (
+      joined.rows.length &&
+      Date.now() - new Date(joined.rows[0].updated_at).getTime() > 48 * 60 * 60 * 1000
+    ) {
+      return res.status(400).json({ error: '48 ghante guzar gaye hain — code account banane ke 48 ghante ke andar redeem hota hai.' });
+    }
+    await saveMemory(clientId, 'redeemed_' + code, '1');
+    const mine = await addTokens(clientId, TOKENS_REDEEM_BONUS);
+    await addTokens(owner, TOKENS_REDEEM_BONUS);
+    res.json({ ok: true, bonus: TOKENS_REDEEM_BONUS, tokens: mine });
+  } catch (err) {
+    console.error('redeem failed:', err.message);
+    res.status(500).json({ error: 'Redeem nahi hua. Dobara try karo.' });
+  }
+});
+
+// Small per-user settings (onboarding flag, feed prompt, appearance). Only
+// whitelisted keys, short values — never passwords or codes.
+const MEMORY_KEYS = ['onboarded', 'feed_prompt', 'appearance'];
+app.post('/api/agent/memory', async (req, res) => {
+  const clientId = String((req.body && req.body.client_id) || '').trim();
+  const key = String((req.body && req.body.key) || '').trim();
+  const value = String((req.body && req.body.value) || '').slice(0, 500);
+  if (!validClientId(clientId)) return res.status(400).json({ error: 'client_id chahiye.' });
+  if (!MEMORY_KEYS.includes(key)) return res.status(400).json({ error: 'Ye setting save nahi hoti.' });
+  try {
+    await saveMemory(clientId, key, value);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Save nahi hua.' });
+  }
+});
+
+app.get('/api/agent/memory', async (req, res) => {
+  const clientId = String(req.query.client_id || '').trim();
+  const key = String(req.query.key || '').trim();
+  if (!validClientId(clientId)) return res.status(400).json({ error: 'client_id chahiye.' });
+  if (!MEMORY_KEYS.includes(key)) return res.status(400).json({ error: 'Ye setting nahi hai.' });
+  const value = await getMemory(clientId, key);
+  res.json({ value: value === null ? null : value });
+});
+
+// ---------------------------------------------------------------------------
 // WhatsApp webhook (Meta WhatsApp Cloud API)
 //
 // People can talk to the agent on WhatsApp: Meta forwards each incoming
