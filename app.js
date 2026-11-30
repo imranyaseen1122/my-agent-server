@@ -278,10 +278,13 @@ app.get('/api/config', (req, res) => {
   setPublicCache(res);
   const url = (process.env.SUPABASE_URL || '').trim();
   const anonKey = (process.env.SUPABASE_ANON_KEY || '').trim();
+  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
   res.json({
     auth_enabled: Boolean(url && anonKey),
     supabase_url: url || null,
     supabase_anon_key: anonKey || null,
+    gemini_enabled: Boolean(geminiKey),
+    gemini_key: geminiKey || null,
   });
 });
 

@@ -64,7 +64,7 @@ function builtIn(q, ctx) {
   // Help / what can you do
   if (hasAny(q, ['madad', 'help', 'kya kar sakte', 'kya kya', 'kia kar', 'kia kr'])) {
     return {
-      text: 'Main ye kar sakta hoon:\n- Sawalon ke jawab dena\n- Muse AI ke baare mein samjhana — account, token, video, voice\n- Aap ko yaad rakhna\nBas sawal likho!',
+      text: 'Main ye kar sakta hoon:\n- Sawalon ke jawab dena (jo nahi janta, AI se poochh kar batata hoon)\n- Photo banana (🖼️ dabao)\n- Voice mein jawab sunana (🔊 Suno dabao) aur bol kar baat karna (🎤 dabao)\n- Muse AI ke baare mein samjhana — account, token, video, voice\n- Aap ko yaad rakhna\nBas sawal likho!',
       wa: false,
     };
   }
@@ -91,10 +91,10 @@ function builtIn(q, ctx) {
     };
   }
 
-  // Photo / image banana — image generation ka kaam chal raha hai.
+  // Photo / image banana — 🖼️ button se Gemini photo banata hai.
   if (hasAny(q, ['photo', 'image', 'tasveer', 'pic', 'picture', 'images', 'photos'])) {
     return {
-      text: 'Main abhi photo nahi bana sakta — image generation ka kaam chal raha hai, jald aa jayega.',
+      text: 'Photo banane ke liye neeche 🖼️ dabao, phir likho kaisi photo chahiye — jaise "samundar kinare ghar".',
       wa: false,
     };
   }
@@ -110,7 +110,7 @@ function builtIn(q, ctx) {
   // Voice
   if (hasAny(q, ['voice', 'awaz', 'bol', 'audio', 'sound'])) {
     return {
-      text: 'Voice ke do tareeqe hain: mic dabao aur bol kar baat karo, ya AI ki awaz mein jawab suno. Video mein asli awaz tumhari apni recording hoti hai — phone par record karo, phir video par lagao.',
+      text: 'Voice ke do tareeqe hain: jawab sunne ke liye message ke saath 🔊 Suno dabao, aur bol kar baat karne ke liye neeche 🎤 dabao.',
       wa: false,
     };
   }

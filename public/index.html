@@ -158,6 +158,7 @@
   .msg.user { background: #0a1f44; color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
   .msg.bot { background: #fff; border: 1px solid #e3e8f0; border-bottom-left-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
   .msg.bot .wa-btn { display: inline-block; margin-top: 8px; background: #25d366; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 20px; font-weight: 600; font-size: 14px; }
+  .msg.bot .speak-btn { display: inline-block; margin-top: 8px; background: #0a1f44; color: #ffd75e; border: none; padding: 7px 14px; border-radius: 20px; font-weight: 600; font-size: 13px; cursor: pointer; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
   .chips button { background: #fff; border: 1px solid #d4af37; color: #0a1f44; padding: 7px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; }
   .chips button:active { background: #fff7d6; }
@@ -275,6 +276,8 @@
   <footer>
     <div class="composer">
       <input id="input" type="text" placeholder="Yahan likho..." autocomplete="off" maxlength="1000">
+      <button id="micBtn" title="Bol kar likho">🎤</button>
+      <button id="imgBtn" title="Photo banao">🖼️</button>
       <button id="send" title="Send">➤</button>
     </div>
     <div class="note">My Agent aik auto-helper hai — jo nahi janta, woh main seekh raha hoon.</div>
@@ -426,6 +429,15 @@
     var div = document.createElement('div');
     div.className = 'msg ' + who;
     div.textContent = text;
+    if (who === 'bot' && geminiKey) {
+      var sp = document.createElement('button');
+      sp.className = 'speak-btn';
+      sp.textContent = '🔊 Suno';
+      sp.title = 'Jawab suno';
+      sp.addEventListener('click', function () { speakText(text, sp); });
+      div.appendChild(document.createElement('br'));
+      div.appendChild(sp);
+    }
     if (wa) {
       var a = document.createElement('a');
       a.className = 'wa-btn';
@@ -438,6 +450,113 @@
     }
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
+  }
+
+  function addImgMsg(dataUrl, promptText) {
+    var div = document.createElement('div');
+    div.className = 'msg bot';
+    var cap = document.createElement('div');
+    cap.textContent = 'Photo: ' + promptText;
+    var img = document.createElement('img');
+    img.src = dataUrl;
+    img.alt = promptText;
+    img.style.cssText = 'max-width:100%;border-radius:12px;margin-top:6px;';
+    div.appendChild(cap);
+    div.appendChild(img);
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  // ---- Gemini (Google AI) — asli AI jawab, photo aur voice ----
+  var geminiKey = null;
+  function geminiUrl(model) {
+    return 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(geminiKey);
+  }
+  async function geminiText(prompt) {
+    try {
+      var res = await fetch(geminiUrl('gemini-2.5-flash'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: 'You are My Agent, a helpful personal AI assistant. Answer in the same language as the user (Urdu, Roman Urdu, or English). Keep answers short and simple.' }] },
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+      var d = await res.json();
+      var t = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
+      return t || null;
+    } catch (e) { return null; }
+  }
+  async function geminiImage(prompt) {
+    try {
+      var res = await fetch(geminiUrl('gemini-2.5-flash-image'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+        })
+      });
+      var d = await res.json();
+      var parts = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+      if (!parts) return null;
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].inlineData && parts[i].inlineData.data) {
+          return 'data:' + (parts[i].inlineData.mimeType || 'image/png') + ';base64,' + parts[i].inlineData.data;
+        }
+      }
+      return null;
+    } catch (e) { return null; }
+  }
+  function pcmToWav(pcmBytes) {
+    var numSamples = pcmBytes.length / 2;
+    var buffer = new ArrayBuffer(44 + pcmBytes.length);
+    var v = new DataView(buffer);
+    function wstr(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+    wstr(0, 'RIFF'); v.setUint32(4, 36 + pcmBytes.length, true); wstr(8, 'WAVE');
+    wstr(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true); v.setUint32(24, 24000, true); v.setUint32(28, 48000, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); wstr(36, 'data');
+    v.setUint32(40, pcmBytes.length, true);
+    new Uint8Array(buffer, 44).set(pcmBytes);
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+  function b64ToBytes(b64) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  var currentAudio = null;
+  async function speakText(text, btn) {
+    if (!geminiKey) return;
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; if (btn) btn.textContent = '🔊 Suno'; return; }
+    if (btn) btn.textContent = '⏳...';
+    try {
+      var res = await fetch(geminiUrl('gemini-2.5-flash-preview-tts'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: text }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } }, languageCode: 'ur' }
+          }
+        })
+      });
+      var d = await res.json();
+      var audioB64 = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].inlineData && d.candidates[0].content.parts[0].inlineData.data;
+      if (!audioB64) { if (btn) btn.textContent = '🔊 Suno'; addMsg('Voice abhi nahi bani — dobara try karo.', 'bot'); return; }
+      var wav = pcmToWav(b64ToBytes(audioB64));
+      var url = URL.createObjectURL(wav);
+      currentAudio = new Audio(url);
+      if (btn) btn.textContent = '⏸ Roko';
+      currentAudio.onended = function () { currentAudio = null; if (btn) btn.textContent = '🔊 Suno'; };
+      currentAudio.play();
+    } catch (e) {
+      if (btn) btn.textContent = '🔊 Suno';
+      addMsg('Voice abhi nahi bani — dobara try karo.', 'bot');
+    }
   }
 
   function setTyping(on) {
@@ -468,7 +587,15 @@
       });
       var data = await res.json();
       setTyping(false);
-      if (res.ok) addMsg(data.reply, 'bot', data.wa || null);
+      if (res.ok) {
+        // Rule brain nahi janta to asli AI (Gemini) se jawab lo.
+        if (data.reply && data.reply.indexOf('Ye main abhi nahi janta') === 0 && geminiKey) {
+          setTyping(true);
+          var g = await geminiText(text);
+          setTyping(false);
+          addMsg(g || data.reply, 'bot', null);
+        } else addMsg(data.reply, 'bot', data.wa || null);
+      }
       else addMsg(data.error || 'Kuch ghalat ho gaya. Dobara try karo.', 'bot');
     } catch (e) {
       setTyping(false);
@@ -477,6 +604,38 @@
     sendBtn.disabled = false;
     input.focus();
   }
+
+  async function makePhoto() {
+    var prompt = input.value.trim();
+    if (!prompt) { addMsg('Pehle likho kaisi photo chahiye — jaise "samundar kinare ghar".', 'bot'); input.focus(); return; }
+    if (!geminiKey) { addMsg('Photo ka system abhi tayyar ho raha hai — thodi der mein dobara try karo.', 'bot'); return; }
+    addMsg('Photo banao: ' + prompt, 'user');
+    input.value = '';
+    setTyping(true);
+    var url = await geminiImage(prompt);
+    setTyping(false);
+    if (url) addImgMsg(url, prompt);
+    else addMsg('Photo nahi bani — prompt badal kar dobara try karo.', 'bot');
+    input.focus();
+  }
+
+  document.getElementById('imgBtn').addEventListener('click', makePhoto);
+  document.getElementById('micBtn').addEventListener('click', function () {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { addMsg('Aap ka browser bol kar likhna support nahi karta — Chrome mein kholo.', 'bot'); return; }
+    var rec = new SR();
+    rec.lang = 'ur-PK';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    addMsg('Bolo — sun raha hoon...', 'bot');
+    rec.onresult = function (ev) {
+      var said = ev.results[0][0].transcript;
+      input.value = said;
+      ask(said);
+    };
+    rec.onerror = function () { addMsg('Awaz samajh nahi aayi — dobara bolo ya likh kar bhejo.', 'bot'); };
+    try { rec.start(); } catch (e) { addMsg('Mic nahi khula — dobara try karo.', 'bot'); }
+  });
 
   sendBtn.addEventListener('click', function () { ask(input.value.trim()); });
   input.addEventListener('keydown', function (e) {
@@ -504,6 +663,11 @@
       });
     // Tokens + invite code, aur saved appearance (dark/light).
     loadAccount();
+    // Gemini key lo — asli AI jawab, photo aur voice ke liye.
+    fetch('/api/config')
+      .then(function (r) { return r.json(); })
+      .then(function (c) { if (c.gemini_enabled && c.gemini_key) geminiKey = c.gemini_key; })
+      .catch(function () {});
     fetch('/api/agent/memory?client_id=' + encodeURIComponent(clientId) + '&key=appearance')
       .then(function (r) { return r.json(); })
       .then(function (d) {
