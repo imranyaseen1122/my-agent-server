@@ -35,9 +35,9 @@
   #authView .tagline-fade { transition: opacity .3s; }
   #authView .auth-sub { font-size: 15px; color: #444; margin: 14px 0 22px; font-weight: 600; }
   #authView .auth-card { width: 100%; max-width: 380px; }
-  #authView input[type="email"], #authView input[type="text"] {
+  #authView input[type="email"], #authView input[type="text"], #authView input[type="password"] {
     width: 100%; border: 1.5px solid #ccc; border-radius: 12px;
-    padding: 14px 16px; font-size: 16px; outline: none; background: #fff;
+    padding: 14px 16px; font-size: 16px; outline: none; background: #fff; margin-top: 10px;
   }
   #authView input:focus { border-color: #0a1f44; }
   #authView .btn-black {
@@ -196,34 +196,26 @@
   <img class="logo logo-spin" src="/logo-512.png" alt="My Agent logo" onerror="this.style.display='none'">
   <h1 id="tagline" class="tagline-fade"><span class="gold">My Agent</span>, AI that gets it done for you</h1>
 
-  <!-- Step 1: email -->
+  <!-- Step 1: email + password (koi code nahi aayega) -->
   <div id="stepEmail" class="auth-card">
     <div class="auth-sub">Log in or create an account</div>
     <input id="authEmail" type="email" placeholder="Mobile number or email" autocomplete="email">
+    <input id="authPassword" type="password" placeholder="Password (kam se kam 6 harf)" autocomplete="current-password">
     <button id="emailContinue" class="btn-black">Continue</button>
     <div><button id="learnMore" class="btn-link">Learn more</button></div>
-    <div id="aboutText" class="about hidden">My Agent aap ka personal AI assistant hai — sawal poochho, store aur Muse AI ke baare mein jaano, aur woh aap ko yaad rakhta hai. Account banane ke liye email par aik code aayega.</div>
+    <div id="aboutText" class="about hidden">My Agent aap ka personal AI assistant hai — sawal poochho, store aur Muse AI ke baare mein jaano, aur woh aap ko yaad rakhta hai. Account ke liye sirf email aur password chahiye — koi code email par nahi aayega.</div>
     <div class="err" id="emailErr"></div>
-    <div class="fine">Code aap ke email par aayega. Account banane se aap My Agent ko apna email aur birthday batate hain — yeh sirf aap ke account ke liye hai.</div>
+    <div class="fine">Password woh likho jo aap ko yaad rahe — usi se aap har dafa login karo ge. Koi code email par nahi aayega.</div>
   </div>
 
-  <!-- Step 2: 6-digit code -->
-  <div id="stepCode" class="auth-card hidden">
-    <button class="back" id="codeBack" title="Back">&#8592;</button>
-    <div class="auth-sub">Enter your code to sign up</div>
-    <div class="code-row" id="codeRow">
-      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 1">
-      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2">
-      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3">
-      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4">
-      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5">
-      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6">
-    </div>
-    <button id="codeContinue" class="btn-black">Continue</button>
-    <div><button id="resendCode" class="btn-link">Resend code</button></div>
-    <label class="remember"><input type="checkbox" id="rememberDevice" checked> Remember this device</label>
-    <div class="err" id="codeErr"></div>
-    <div class="fine" id="codeSentTo"></div>
+  <!-- Password set karo (sirf tab jab account pehle se ho magar password set na ho) -->
+  <div id="stepSetPassword" class="auth-card hidden">
+    <div class="auth-sub">Naya password set karo</div>
+    <input id="newPassword" type="password" placeholder="Naya password (kam se kam 6 harf)" autocomplete="new-password">
+    <input id="newPassword2" type="password" placeholder="Password dobara likho" autocomplete="new-password">
+    <button id="setPassConfirm" class="btn-black">Confirm</button>
+    <div class="err" id="setPassErr"></div>
+    <div class="fine">Ye password yaad rakho — usi se aap login karo ge, koi code nahi aayega.</div>
   </div>
 
   <!-- Step 3: birthday -->
@@ -436,7 +428,7 @@
   }
 
   function showStep(id) {
-    ['stepEmail', 'stepCode', 'stepBirthday', 'stepOnboard', 'stepSetup'].forEach(function (s) {
+    ['stepEmail', 'stepSetPassword', 'stepBirthday', 'stepOnboard', 'stepSetup'].forEach(function (s) {
       document.getElementById(s).classList.add('hidden');
     });
     if (id) document.getElementById(id).classList.remove('hidden');
@@ -550,37 +542,13 @@
 
   // ------------------------- Sign-up flow -------------------------
   var sb = null;
-  var authEmail = '';
   var emailInput = document.getElementById('authEmail');
+  var passwordInput = document.getElementById('authPassword');
   var emailErr = document.getElementById('emailErr');
-  var codeErr = document.getElementById('codeErr');
   var bdayErr = document.getElementById('bdayErr');
-  var codeInputs = Array.prototype.slice.call(document.querySelectorAll('#codeRow input'));
 
   document.getElementById('learnMore').addEventListener('click', function () {
     document.getElementById('aboutText').classList.toggle('hidden');
-  });
-
-  // Code boxes: type a digit -> jump to the next box; backspace -> previous.
-  codeInputs.forEach(function (box, i) {
-    box.addEventListener('input', function () {
-      box.value = box.value.replace(/[^0-9]/g, '').slice(0, 1);
-      if (box.value && i < codeInputs.length - 1) codeInputs[i + 1].focus();
-    });
-    box.addEventListener('keydown', function (e) {
-      if (e.key === 'Backspace' && !box.value && i > 0) codeInputs[i - 1].focus();
-      if (e.key === 'Enter') document.getElementById('codeContinue').click();
-    });
-    box.addEventListener('paste', function (e) {
-      e.preventDefault();
-      var text = (e.clipboardData.getData('text') || '').replace(/[^0-9]/g, '').slice(0, 6);
-      text.split('').forEach(function (ch, j) { if (codeInputs[j]) codeInputs[j].value = ch; });
-      if (text.length) codeInputs[Math.min(text.length, 5)].focus();
-    });
-  });
-  document.getElementById('codeBack').addEventListener('click', function () {
-    codeErr.textContent = '';
-    showStep('stepEmail');
   });
 
   // Birthday selects.
@@ -624,65 +592,73 @@
     return false;
   }
 
+  // Email + password login: pehle sign in try karo, naya account ho to
+  // sign up karo. Account pehle se ho magar password set na ho (code se
+  // bana tha) to password set karne ka link email par bhej do — koi code
+  // kabhi nahi aayega.
   document.getElementById('emailContinue').addEventListener('click', async function () {
     var email = emailInput.value.trim().toLowerCase();
+    var password = passwordInput.value;
     emailErr.textContent = '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      emailErr.textContent = 'Sahi email likho — code email par aayega.';
+      emailErr.textContent = 'Sahi email likho.';
+      return;
+    }
+    if (!password || password.length < 6) {
+      emailErr.textContent = 'Password kam se kam 6 harf ka likho.';
       return;
     }
     if (!sb) { emailErr.textContent = 'Setup abhi chal raha hai, thodi der mein try karo.'; return; }
     var btn = document.getElementById('emailContinue');
-    btn.disabled = true; btn.textContent = 'Bhej raha hai...';
+    btn.disabled = true; btn.textContent = 'Check ho raha hai...';
     try {
-      var r = await sb.auth.signInWithOtp({ email: email });
-      if (r.error) throw r.error;
-      authEmail = email;
-      document.getElementById('codeSentTo').textContent = 'Code bhej diya gaya: ' + email;
-      codeInputs.forEach(function (b) { b.value = ''; });
-      codeInputs[0].focus();
-      showStep('stepCode');
+      var r = await sb.auth.signInWithPassword({ email: email, password: password });
+      if (r.error) {
+        var s = await sb.auth.signUp({ email: email, password: password });
+        if (s.error) {
+          if (/already registered|already exists/i.test(s.error.message || '')) {
+            await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
+            emailErr.textContent = 'Is email ka account pehle se hai. Password set karne ka link email par bhej diya — link kholo, naya password set karo, phir wapas aakar login karo.';
+            btn.disabled = false; btn.textContent = 'Continue';
+            return;
+          }
+          throw s.error;
+        }
+        await afterLogin(s.data && s.data.user);
+      } else {
+        await afterLogin(r.data && r.data.user);
+      }
     } catch (e) {
-      emailErr.textContent = (e && e.message) || 'Code nahi bheja ja saka. Dobara try karo.';
+      emailErr.textContent = (e && e.message) || 'Login nahi hua. Dobara try karo.';
     }
     btn.disabled = false; btn.textContent = 'Continue';
   });
   emailInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') passwordInput.focus();
+  });
+  passwordInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') document.getElementById('emailContinue').click();
   });
 
-  document.getElementById('resendCode').addEventListener('click', async function () {
-    codeErr.textContent = '';
-    if (!sb || !authEmail) return;
+  // Password set karo (reset link se aane par).
+  document.getElementById('setPassConfirm').addEventListener('click', async function () {
+    var p1 = document.getElementById('newPassword').value;
+    var p2 = document.getElementById('newPassword2').value;
+    var err = document.getElementById('setPassErr');
+    err.textContent = '';
+    if (!p1 || p1.length < 6) { err.textContent = 'Password kam se kam 6 harf ka likho.'; return; }
+    if (p1 !== p2) { err.textContent = 'Dono password aik jaise likho.'; return; }
+    if (!sb) { err.textContent = 'Setup abhi chal raha hai.'; return; }
+    var btn = document.getElementById('setPassConfirm');
+    btn.disabled = true; btn.textContent = 'Save ho raha hai...';
     try {
-      var r = await sb.auth.signInWithOtp({ email: authEmail });
-      if (r.error) throw r.error;
-      codeErr.textContent = 'Naya code bhej diya gaya.';
-    } catch (e) {
-      codeErr.textContent = (e && e.message) || 'Dobara try karo.';
-    }
-  });
-
-  document.getElementById('codeContinue').addEventListener('click', async function () {
-    var token = codeInputs.map(function (b) { return b.value; }).join('');
-    codeErr.textContent = '';
-    if (token.length !== 6) { codeErr.textContent = '6 digit ka code likho.'; return; }
-    if (!sb) { codeErr.textContent = 'Setup abhi chal raha hai.'; return; }
-    var btn = document.getElementById('codeContinue');
-    btn.disabled = true; btn.textContent = 'Check ho raha hai...';
-    try {
-      var r = await sb.auth.verifyOtp({ email: authEmail, token: token, type: 'email' });
-      if (r.error && /expired|invalid/i.test(r.error.message || '')) {
-        // Naye user ka code 'signup' type ka hota hai, purane user ka 'email'
-        // type ka — pehla na chale to doosra try karo.
-        r = await sb.auth.verifyOtp({ email: authEmail, token: token, type: 'signup' });
-      }
+      var r = await sb.auth.updateUser({ password: p1 });
       if (r.error) throw r.error;
       await afterLogin(r.data && r.data.user);
     } catch (e) {
-      codeErr.textContent = (e && e.message) || 'Code ghalat hai. Dobara try karo.';
+      err.textContent = (e && e.message) || 'Save nahi hua. Dobara try karo.';
     }
-    btn.disabled = false; btn.textContent = 'Continue';
+    btn.disabled = false; btn.textContent = 'Confirm';
   });
 
   document.getElementById('bdayConfirm').addEventListener('click', async function () {
@@ -902,9 +878,18 @@
       }
       sb = window.supabase.createClient(cfg.supabase_url, cfg.supabase_anon_key);
       window.__sb = sb;
+      // Reset-password link se aane par password set karne ka step dikhao.
+      var recoveryMode = false;
+      sb.auth.onAuthStateChange(function (event) {
+        if (event === 'PASSWORD_RECOVERY') {
+          recoveryMode = true;
+          showAuth(); showStep('stepSetPassword');
+        }
+      });
       return sb.auth.getSession().then(function (s) {
         var user = s && s.data && s.data.session && s.data.session.user;
-        if (user) { afterLogin(user); }
+        if (recoveryMode) { showAuth(); showStep('stepSetPassword'); }
+        else if (user) { afterLogin(user); }
         else { showAuth(); showStep('stepEmail'); }
       });
     })
