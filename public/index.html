@@ -24,6 +24,9 @@
     box-shadow: 0 2px 10px rgba(0,0,0,.15);
   }
   header img { width: 44px; height: 44px; border-radius: 12px; background: #fff; }
+  /* The logo spins slowly, like a sparkle. */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .logo-spin { animation: spin 6s linear infinite; }
   header .name { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
   header .sub { font-size: 12px; color: #ffd700; opacity: .9; }
   header .spacer { flex: 1; }
@@ -69,7 +72,7 @@
 </head>
 <body>
 <header>
-  <img src="/logo-512.png" alt="My Agent logo" onerror="this.style.display='none'">
+  <img class="logo-spin" src="/logo-512.png" alt="My Agent logo" onerror="this.style.display='none'">
   <div>
     <div class="name" id="agentName">My Agent</div>
     <div class="sub">Personal AI Assistant</div>
