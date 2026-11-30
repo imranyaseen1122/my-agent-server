@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.vercel.my_agent_chi_eight.twa",
+    "sha256_cert_fingerprints": ["A0:53:3B:E4:3C:85:4F:54:50:66:4E:52:34:3B:73:42:D5:BC:95:02:A0:87:DC:76:54:E9:CD:A7:5C:D6:E5:25"]
+  }
+}]
