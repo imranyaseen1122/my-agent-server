@@ -93,12 +93,6 @@
       <input id="setName" type="text">
       <label>Welcome message</label>
       <textarea id="setWelcome"></textarea>
-      <label>WhatsApp number (jis par handoff jaye)</label>
-      <input id="setWa" type="text">
-      <label>Ronaq Deals link</label>
-      <input id="setDeals" type="text">
-      <label>Ronaq Digital link</label>
-      <input id="setDigital" type="text">
       <h2 style="margin-top:18px">Token nizam</h2>
       <label>Naye user ko shuru mein kitne tokens milen</label>
       <input id="setTokensStart" type="number" min="0" max="1000000">
@@ -113,7 +107,7 @@
 
     <div class="card hidden" id="tab-knowledge">
       <h2>Knowledge — Agent ko kya pata ho</h2>
-      <p class="hint">Yahan sawal aur jawab likho. User wohi sawal poochhe to agent yehi jawab de ga. Jo yahan nahi, woh WhatsApp par Imran se poochhwata hai.</p>
+      <p class="hint">Yahan sawal aur jawab likho. User wohi sawal poochhe to agent yehi jawab de ga.</p>
       <label>Sawal</label>
       <input id="kQ" type="text" placeholder="jaise: Token kya hai">
       <label>Jawab</label>
@@ -207,9 +201,6 @@
       var s = r.data.settings;
       $('setName').value = s.agent_name || '';
       $('setWelcome').value = s.welcome_message || '';
-      $('setWa').value = s.whatsapp_number || '';
-      $('setDeals').value = s.store_deals_url || '';
-      $('setDigital').value = s.store_digital_url || '';
       $('setTokensStart').value = s.tokens_start || '100';
       $('setTokensBonus').value = s.tokens_redeem_bonus || '100';
       $('setRedeemHours').value = s.redeem_window_hours || '48';
@@ -221,9 +212,6 @@
     api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({
       agent_name: $('setName').value,
       welcome_message: $('setWelcome').value,
-      whatsapp_number: $('setWa').value,
-      store_deals_url: $('setDeals').value,
-      store_digital_url: $('setDigital').value,
       tokens_start: $('setTokensStart').value,
       tokens_redeem_bonus: $('setTokensBonus').value,
       redeem_window_hours: $('setRedeemHours').value

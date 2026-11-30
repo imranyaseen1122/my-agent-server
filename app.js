@@ -4,7 +4,7 @@
 //
 // The assistant brain lives in public/js/brain.js and answers ONLY from the
 // built-in knowledge and the admin-managed knowledge base in the database.
-// Anything it does not know hands off to WhatsApp instead of inventing.
+// Anything it does not know, it says so honestly instead of inventing.
 
 require('dotenv').config();
 const path = require('path');
@@ -51,6 +51,37 @@ async function query(text, params) {
     await query('ALTER TABLE agent_chats ADD COLUMN IF NOT EXISTS client_id TEXT', []);
   } catch (err) {
     console.error('chat client_id migration failed:', err.message);
+  }
+})();
+
+// One-time cleanup (marker-guarded, best effort): the app no longer mentions
+// any store or a personal WhatsApp number — remove the old store settings,
+// the old welcome text, and the store knowledge rows from the live database.
+(async function cleanupStoreMentions() {
+  try {
+    const done = await query(
+      "SELECT 1 FROM agent_settings WHERE key = 'store_cleanup_done'",
+      []
+    );
+    if (done.rows.length > 0) return;
+    await query(
+      "DELETE FROM agent_settings WHERE key IN ('store_deals_url', 'store_digital_url', 'whatsapp_number')",
+      []
+    );
+    await query(
+      "UPDATE agent_settings SET value = 'Assalam o Alaikum! Main My Agent hoon. Mujh se kuch bhi poochho — Muse AI, video, ya koi aur sawal.' WHERE key = 'welcome_message' AND value LIKE '%store%'",
+      []
+    );
+    await query(
+      "DELETE FROM agent_knowledge WHERE question IN ('Ronaq Deals kya hai', 'Delivery charges kitne hain', 'Payment kaise karein', 'Ronaq Digital services kya hain', 'Order kaise karein')",
+      []
+    );
+    await query(
+      "INSERT INTO agent_settings (key, value) VALUES ('store_cleanup_done', '1') ON CONFLICT (key) DO NOTHING",
+      []
+    );
+  } catch (err) {
+    console.error('store cleanup migration failed:', err.message);
   }
 })();
 
@@ -130,10 +161,7 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 
 const DEFAULT_SETTINGS = {
   agent_name: 'My Agent',
-  welcome_message: 'Assalam o Alaikum! Main My Agent hoon. Mujh se kuch bhi poochho — store, Muse AI, video, ya koi aur sawal.',
-  whatsapp_number: '+923372856143',
-  store_deals_url: 'https://ronaq-deals.vercel.app',
-  store_digital_url: 'https://ronaq-digital.vercel.app',
+  welcome_message: 'Assalam o Alaikum! Main My Agent hoon. Mujh se kuch bhi poochho — Muse AI, video, ya koi aur sawal.',
   tokens_start: '100',
   tokens_redeem_bonus: '100',
   redeem_window_hours: '48',
@@ -236,13 +264,9 @@ app.get('/api/agent/settings', async (req, res) => {
   setPublicCache(res);
   const settings = await loadSettings();
   // Only display-safe fields go out. The admin email is never included.
-  // The WhatsApp number IS public (it is the store's public contact number).
   res.json({
     agent_name: settings.agent_name,
     welcome_message: settings.welcome_message,
-    whatsapp_number: settings.whatsapp_number,
-    store_deals_url: settings.store_deals_url,
-    store_digital_url: settings.store_digital_url,
   });
 });
 
@@ -268,10 +292,9 @@ app.post('/api/agent/chat', async (req, res) => {
 
   const settings = await loadSettings();
   const knowledge = await loadKnowledge();
-  const wa = 'https://wa.me/' + settings.whatsapp_number.replace(/[^0-9]/g, '');
   const clientId = String((req.body && req.body.client_id) || '').trim().slice(0, 80) || null;
   const userName = clientId ? await getMemory(clientId, 'name') : null;
-  const answer = answerFor(message, { settings, knowledge, wa, user_name: userName });
+  const answer = answerFor(message, { settings, knowledge, user_name: userName });
   if (answer.remember && clientId) {
     await saveMemory(clientId, answer.remember.key, answer.remember.value);
   }
@@ -280,7 +303,7 @@ app.post('/api/agent/chat', async (req, res) => {
   logChat('user', message, clientId);
   logChat('assistant', answer.text, clientId);
 
-  res.json({ reply: answer.text, wa: answer.wa ? wa : null });
+  res.json({ reply: answer.text, wa: null });
 });
 
 // ---------------------------------------------------------------------------
@@ -500,9 +523,8 @@ app.post('/webhook/whatsapp', async (req, res) => {
           if (!from || !text) continue;
           const settings = await loadSettings();
           const knowledge = await loadKnowledge();
-          const wa = 'https://wa.me/' + settings.whatsapp_number.replace(/[^0-9]/g, '');
           const userName = await getMemory('wa:' + from, 'name');
-          const answer = answerFor(text, { settings, knowledge, wa, user_name: userName });
+          const answer = answerFor(text, { settings, knowledge, user_name: userName });
           if (answer.remember) {
             await saveMemory('wa:' + from, answer.remember.key, answer.remember.value);
           }
@@ -614,7 +636,7 @@ app.get('/api/admin/settings', requireAdmin, async (req, res) => {
 
 app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   const body = req.body || {};
-  const allowed = ['agent_name', 'welcome_message', 'whatsapp_number', 'store_deals_url', 'store_digital_url', 'tokens_start', 'tokens_redeem_bonus', 'redeem_window_hours'];
+  const allowed = ['agent_name', 'welcome_message', 'tokens_start', 'tokens_redeem_bonus', 'redeem_window_hours'];
   try {
     for (const key of allowed) {
       if (typeof body[key] === 'string' && body[key].trim() !== '') {
