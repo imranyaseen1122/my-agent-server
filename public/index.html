@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ur">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>My Agent</title>
-<meta name="description" content="My Agent — aap ka personal AI assistant. Sawal poochho, Muse AI ke baare mein jaano.">
+<meta name="description" content="My Agent — your personal AI assistant. Ask questions, learn about Muse AI.">
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/logo-512.png">
@@ -201,22 +201,22 @@
   <div id="stepEmail" class="auth-card">
     <div class="auth-sub">Log in or create an account</div>
     <input id="authEmail" type="email" placeholder="Mobile number or email" autocomplete="email">
-    <input id="authPassword" type="password" placeholder="Password (kam se kam 6 harf)" autocomplete="current-password">
+    <input id="authPassword" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password">
     <button id="emailContinue" class="btn-black">Continue</button>
     <div><button id="learnMore" class="btn-link">Learn more</button></div>
-    <div id="aboutText" class="about hidden">My Agent aap ka personal AI assistant hai — sawal poochho, Muse AI ke baare mein jaano, aur woh aap ko yaad rakhta hai. Account ke liye sirf email aur password chahiye — koi code email par nahi aayega.</div>
+    <div id="aboutText" class="about hidden">My Agent is your personal AI assistant — ask questions, learn about Muse AI, and it remembers you. All you need for an account is an email and a password — no code will come to your email.</div>
     <div class="err" id="emailErr"></div>
-    <div class="fine">Password woh likho jo aap ko yaad rahe — usi se aap har dafa login karo ge. Koi code email par nahi aayega.</div>
+    <div class="fine">Write a password you will remember — you will log in with it every time. No code will come to your email.</div>
   </div>
 
   <!-- Password set karo (sirf tab jab account pehle se ho magar password set na ho) -->
   <div id="stepSetPassword" class="auth-card hidden">
-    <div class="auth-sub">Naya password set karo</div>
-    <input id="newPassword" type="password" placeholder="Naya password (kam se kam 6 harf)" autocomplete="new-password">
-    <input id="newPassword2" type="password" placeholder="Password dobara likho" autocomplete="new-password">
+    <div class="auth-sub">Set a new password</div>
+    <input id="newPassword" type="password" placeholder="New password (at least 6 characters)" autocomplete="new-password">
+    <input id="newPassword2" type="password" placeholder="Repeat password" autocomplete="new-password">
     <button id="setPassConfirm" class="btn-black">Confirm</button>
     <div class="err" id="setPassErr"></div>
-    <div class="fine">Ye password yaad rakho — usi se aap login karo ge, koi code nahi aayega.</div>
+    <div class="fine">Remember this password — you will log in with it, no code will come.</div>
   </div>
 
   <!-- Step 3: birthday -->
@@ -235,17 +235,17 @@
   <div id="stepOnboard" class="auth-card hidden">
     <div class="auth-sub">A few things to know</div>
     <div class="know-list">
-      <div class="know-item"><div class="n">1</div><div><b>Apna naam batao</b><span>Chat mein apna naam likho — My Agent aap ko yaad rakhega, har device par.</span></div></div>
-      <div class="know-item"><div class="n">2</div><div><b>Token aur invite code</b><span>Apna invite code doston ko bhejo — dono ko +100 tokens milenge.</span></div></div>
-      <div class="know-item"><div class="n">3</div><div><b>Sawal poochho, kaam karwao</b><span>Muse AI, token, video, voice — jo nahi janta, woh main seekh raha hoon.</span></div></div>
+      <div class="know-item"><div class="n">1</div><div><b>Tell me your name</b><span>Write your name in the chat — My Agent will remember you on every device.</span></div></div>
+      <div class="know-item"><div class="n">2</div><div><b>Token and invite code</b><span>Send your invite code to friends — you both get +100 tokens.</span></div></div>
+      <div class="know-item"><div class="n">3</div><div><b>Ask questions, get work done</b><span>Muse AI, tokens, video, voice — what I don't know yet, I'm learning.</span></div></div>
     </div>
     <button id="onboardContinue" class="btn-black">Continue</button>
   </div>
 
   <!-- Setup still in progress (only when the server has no Supabase keys yet) -->
   <div id="stepSetup" class="auth-card hidden">
-    <div class="auth-sub">Account setup abhi chal raha hai</div>
-    <div class="fine">Thodi der mein dobara try karo — account banane ka step jald aa raha hai.</div>
+    <div class="auth-sub">Account setup is still in progress</div>
+    <div class="fine">Try again in a little while — the account step is coming soon.</div>
   </div>
 </div>
 
@@ -258,7 +258,7 @@
       <div class="sub">Personal AI Assistant</div>
     </div>
     <div class="spacer"></div>
-    <span class="token-chip" id="tokenChip" title="Aap ke tokens">🪙 100</span>
+    <span class="token-chip" id="tokenChip" title="Your tokens">🪙 100</span>
     <button class="icon-btn" id="feedBtn" title="Feed">📰 Feed</button>
     <button class="icon-btn" id="settingsBtn" title="Settings">⚙️ Settings</button>
     <button class="signout" id="signOutBtn">Sign out</button>
@@ -266,21 +266,21 @@
   </header>
   <main id="chat">
     <div class="chips" id="chips">
-      <button data-q="Photo kaise banao">Photo kaise banao</button>
-      <button data-q="Voice kaise suno">Voice kaise suno</button>
-      <button data-q="Muse AI kya hai">Muse AI kya hai</button>
-      <button data-q="Token kya hai">Token kya hai</button>
-      <button data-q="Video kaise banaye">Video kaise banaye</button>
+      <button data-q="How to make a photo">How to make a photo</button>
+      <button data-q="How to hear voice">How to hear voice</button>
+      <button data-q="What is Muse AI">What is Muse AI</button>
+      <button data-q="What is a token">What is a token</button>
+      <button data-q="How to make a video">How to make a video</button>
     </div>
   </main>
   <footer>
     <div class="composer">
-      <input id="input" type="text" placeholder="Yahan likho..." autocomplete="off" maxlength="1000">
-      <button id="micBtn" title="Bol kar likho">🎤</button>
-      <button id="imgBtn" title="Photo banao">🖼️</button>
+      <input id="input" type="text" placeholder="Write here..." autocomplete="off" maxlength="1000">
+      <button id="micBtn" title="Speak to write">🎤</button>
+      <button id="imgBtn" title="Make a photo">🖼️</button>
       <button id="send" title="Send">➤</button>
     </div>
-    <div class="note">My Agent aik auto-helper hai — jo nahi janta, woh main seekh raha hoon.</div>
+    <div class="note">My Agent is an auto-helper — what I don't know yet, I'm learning.</div>
   </footer>
 </div>
 
@@ -289,16 +289,16 @@
   <header>
     <div>
       <div class="name">Feed</div>
-      <div class="sub">Aap ki pasand ki khabrein</div>
+      <div class="sub">News you like</div>
     </div>
     <div class="spacer"></div>
     <button class="icon-btn" id="feedBackBtn">← Chat</button>
   </header>
   <div class="feed-wrap">
     <h2>Feed</h2>
-    <div class="feed-sub">Apni pasand neeche likho — Feed usi hisab se banega. Abhi Feed tayyar ho raha hai.</div>
+    <div class="feed-sub">Write what you like below — your Feed will be built around it. Your Feed is still being prepared.</div>
     <div class="feed-prompt">
-      <textarea id="feedPrompt" placeholder="Mujhe is baare mein Feed banao... (jaise: video editing, Muse AI)"></textarea>
+      <textarea id="feedPrompt" placeholder="Make me a Feed about... (like: video editing, Muse AI)"></textarea>
       <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
         <button class="set-btn" id="feedSaveBtn">Save</button>
         <span id="feedSaved" style="font-size:13px; color:#1e7d32;"></span>
@@ -306,9 +306,9 @@
     </div>
     <div style="height:16px;"></div>
     <div class="feed-card">
-      <span class="tag">ABHI KE LIYE</span>
+      <span class="tag">FOR NOW</span>
       <h3>Your feed isn't quite ready yet</h3>
-      <div>Feed abhi ban raha hai — jaise hi aap chat mein baat karte ho aur apni pasand batate ho, yahan aap ke liye khabrein aur updates aayengi.</div>
+      <div>Your Feed is still being built — as you chat and tell me what you like, news and updates for you will appear here.</div>
     </div>
   </div>
 </div>
@@ -334,13 +334,13 @@
           <div class="set-row"><span class="lbl">Log out</span><button class="set-btn ghost" id="settingsLogout">Log out</button></div>
         </div>
         <div id="tab-connectors" class="hidden">
-          <div class="set-row"><span class="lbl">WhatsApp</span><span class="val" style="color:#b26a00;">Jald aa raha hai</span></div>
-          <div class="set-row"><span class="lbl">Gmail</span><button class="set-btn ghost" data-ask="Gmail connect karwana hai">Connect</button></div>
-          <div class="set-row"><span class="lbl">Google Calendar</span><button class="set-btn ghost" data-ask="Calendar connect karwana hai">Connect</button></div>
-          <div class="set-note">Connectors admin lagata hai.</div>
+          <div class="set-row"><span class="lbl">WhatsApp</span><span class="val" style="color:#b26a00;">Coming soon</span></div>
+          <div class="set-row"><span class="lbl">Gmail</span><button class="set-btn ghost" data-ask="I want to connect Gmail">Connect</button></div>
+          <div class="set-row"><span class="lbl">Google Calendar</span><button class="set-btn ghost" data-ask="I want to connect Calendar">Connect</button></div>
+          <div class="set-note">The admin adds connectors.</div>
         </div>
         <div id="tab-invite" class="hidden">
-          <div class="set-note" style="margin-top:0;">Apna invite code doston ko bhejo — jab koi aap ke code se account banaye aur 48 ghante ke andar code redeem kare, to <b>dono ko +100 tokens</b> milenge.</div>
+          <div class="set-note" style="margin-top:0;">Send your invite code to friends — when someone creates an account with your code and redeems it within 48 hours, you <b>BOTH get +100 tokens</b>.</div>
           <div class="invite-code" id="inviteCode">------</div>
           <div style="text-align:center;"><button class="set-btn" id="copyCodeBtn">Copy code</button></div>
           <div style="height:14px;"></div>
@@ -348,13 +348,13 @@
         </div>
         <div id="tab-about" class="hidden">
           <div class="set-row"><span class="lbl">App</span><span class="val">My Agent v1.1</span></div>
-          <div class="set-note">My Agent — aap ka personal AI assistant. Sawal poochho, Muse AI ke baare mein jaano, aur woh aap ko yaad rakhta hai.</div>
+          <div class="set-note">My Agent — your personal AI assistant. Ask questions, learn about Muse AI, and it remembers you.</div>
         </div>
         <div id="tab-shortcuts" class="hidden">
-          <div class="set-row"><span class="lbl">Ctrl + K</span><span class="val">Chat box par jao</span></div>
-          <div class="set-row"><span class="lbl">Enter</span><span class="val">Message bhejo</span></div>
-          <div class="set-row"><span class="lbl">Esc</span><span class="val">Window band karo</span></div>
-          <div class="set-note">Shortcuts sirf computer (keyboard) par chalte hain — mobile par nahi.</div>
+          <div class="set-row"><span class="lbl">Ctrl + K</span><span class="val">Go to the chat box</span></div>
+          <div class="set-row"><span class="lbl">Enter</span><span class="val">Send a message</span></div>
+          <div class="set-row"><span class="lbl">Esc</span><span class="val">Close the window</span></div>
+          <div class="set-note">Shortcuts only work on a computer (keyboard) — not on mobile.</div>
         </div>
       </div>
     </div>
@@ -432,8 +432,8 @@
     if (who === 'bot' && geminiKey) {
       var sp = document.createElement('button');
       sp.className = 'speak-btn';
-      sp.textContent = '🔊 Suno';
-      sp.title = 'Jawab suno';
+      sp.textContent = '🔊 Listen';
+      sp.title = 'Listen to the answer';
       sp.addEventListener('click', function () { speakText(text, sp); });
       div.appendChild(document.createElement('br'));
       div.appendChild(sp);
@@ -474,11 +474,11 @@
   }
   async function geminiText(prompt) {
     try {
-      var res = await fetch(geminiUrl('gemini-2.5-flash'), {
+      var res = await fetch(geminiUrl('gemini-3.8-flash'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: 'You are My Agent, a helpful personal AI assistant. Answer in the same language as the user (Urdu, Roman Urdu, or English). Keep answers short and simple.' }] },
+          system_instruction: { parts: [{ text: 'You are My Agent, a helpful personal AI assistant. Answer like a helpful personal assistant: short, direct, one step at a time, no lectures. Always answer in the same language the user wrote in (Urdu script, Roman Urdu, or English).' }] },
           contents: [{ parts: [{ text: prompt }] }]
         })
       });
@@ -530,8 +530,9 @@
   var currentAudio = null;
   async function speakText(text, btn) {
     if (!geminiKey) return;
-    if (currentAudio) { currentAudio.pause(); currentAudio = null; if (btn) btn.textContent = '🔊 Suno'; return; }
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; if (btn) btn.textContent = '🔊 Listen'; return; }
     if (btn) btn.textContent = '⏳...';
+    var ttsLang = /[\u0600-\u06FF]/.test(text) ? 'ur' : 'en';
     try {
       var res = await fetch(geminiUrl('gemini-2.5-flash-preview-tts'), {
         method: 'POST',
@@ -540,22 +541,22 @@
           contents: [{ parts: [{ text: text }] }],
           generationConfig: {
             responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } }, languageCode: 'ur' }
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } }, languageCode: ttsLang }
           }
         })
       });
       var d = await res.json();
       var audioB64 = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].inlineData && d.candidates[0].content.parts[0].inlineData.data;
-      if (!audioB64) { if (btn) btn.textContent = '🔊 Suno'; addMsg('Voice abhi nahi bani — dobara try karo.', 'bot'); return; }
+      if (!audioB64) { if (btn) btn.textContent = '🔊 Listen'; addMsg("The voice wasn't made — try again.", 'bot'); return; }
       var wav = pcmToWav(b64ToBytes(audioB64));
       var url = URL.createObjectURL(wav);
       currentAudio = new Audio(url);
-      if (btn) btn.textContent = '⏸ Roko';
-      currentAudio.onended = function () { currentAudio = null; if (btn) btn.textContent = '🔊 Suno'; };
+      if (btn) btn.textContent = '⏸ Stop';
+      currentAudio.onended = function () { currentAudio = null; if (btn) btn.textContent = '🔊 Listen'; };
       currentAudio.play();
     } catch (e) {
-      if (btn) btn.textContent = '🔊 Suno';
-      addMsg('Voice abhi nahi bani — dobara try karo.', 'bot');
+      if (btn) btn.textContent = '🔊 Listen';
+      addMsg("The voice wasn't made — try again.", 'bot');
     }
   }
 
@@ -565,7 +566,7 @@
       t = document.createElement('div');
       t.id = 'typing';
       t.className = 'typing';
-      t.textContent = 'My Agent likh raha hai...';
+      t.textContent = 'My Agent is typing...';
       chat.appendChild(t);
     } else if (!on && t) {
       t.remove();
@@ -589,17 +590,17 @@
       setTyping(false);
       if (res.ok) {
         // Rule brain nahi janta to asli AI (Gemini) se jawab lo.
-        if (data.reply && data.reply.indexOf('Ye main abhi nahi janta') === 0 && geminiKey) {
+        if (data.reply && data.fallback && geminiKey) {
           setTyping(true);
           var g = await geminiText(text);
           setTyping(false);
           addMsg(g || data.reply, 'bot', null);
         } else addMsg(data.reply, 'bot', data.wa || null);
       }
-      else addMsg(data.error || 'Kuch ghalat ho gaya. Dobara try karo.', 'bot');
+      else addMsg(data.error || 'Something went wrong. Try again.', 'bot');
     } catch (e) {
       setTyping(false);
-      addMsg('Internet check karo aur dobara try karo.', 'bot');
+      addMsg('Check your internet and try again.', 'bot');
     }
     sendBtn.disabled = false;
     input.focus();
@@ -607,34 +608,34 @@
 
   async function makePhoto() {
     var prompt = input.value.trim();
-    if (!prompt) { addMsg('Pehle likho kaisi photo chahiye — jaise "samundar kinare ghar".', 'bot'); input.focus(); return; }
-    if (!geminiKey) { addMsg('Photo ka system abhi tayyar ho raha hai — thodi der mein dobara try karo.', 'bot'); return; }
-    addMsg('Photo banao: ' + prompt, 'user');
+    if (!prompt) { addMsg('First write what kind of photo you want — like "a house by the sea".', 'bot'); input.focus(); return; }
+    if (!geminiKey) { addMsg('The photo system is still being prepared — try again in a little while.', 'bot'); return; }
+    addMsg('Make a photo: ' + prompt, 'user');
     input.value = '';
     setTyping(true);
     var url = await geminiImage(prompt);
     setTyping(false);
     if (url) addImgMsg(url, prompt);
-    else addMsg('Photo nahi bani — prompt badal kar dobara try karo.', 'bot');
+    else addMsg("The photo wasn't made — change the prompt and try again.", 'bot');
     input.focus();
   }
 
   document.getElementById('imgBtn').addEventListener('click', makePhoto);
   document.getElementById('micBtn').addEventListener('click', function () {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { addMsg('Aap ka browser bol kar likhna support nahi karta — Chrome mein kholo.', 'bot'); return; }
+    if (!SR) { addMsg("Your browser doesn't support voice typing — open it in Chrome.", 'bot'); return; }
     var rec = new SR();
     rec.lang = 'ur-PK';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
-    addMsg('Bolo — sun raha hoon...', 'bot');
+    addMsg("Speak — I'm listening...", 'bot');
     rec.onresult = function (ev) {
       var said = ev.results[0][0].transcript;
       input.value = said;
       ask(said);
     };
-    rec.onerror = function () { addMsg('Awaz samajh nahi aayi — dobara bolo ya likh kar bhejo.', 'bot'); };
-    try { rec.start(); } catch (e) { addMsg('Mic nahi khula — dobara try karo.', 'bot'); }
+    rec.onerror = function () { addMsg("I didn't catch that — speak again or type it.", 'bot'); };
+    try { rec.start(); } catch (e) { addMsg("The mic didn't open — try again.", 'bot'); }
   });
 
   sendBtn.addEventListener('click', function () { ask(input.value.trim()); });
@@ -659,7 +660,7 @@
         if (d.welcome_message) addMsg(d.welcome_message, 'bot');
       })
       .catch(function () {
-        addMsg('Assalam o Alaikum! Main My Agent hoon. Mujh se kuch bhi poochho.', 'bot');
+        addMsg("Hello! I'm My Agent. Ask me anything.", 'bot');
       });
     // Tokens + invite code, aur saved appearance (dark/light).
     loadAccount();
@@ -746,16 +747,16 @@
     var password = passwordInput.value;
     emailErr.textContent = '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      emailErr.textContent = 'Sahi email likho.';
+      emailErr.textContent = 'Write a correct email.';
       return;
     }
     if (!password || password.length < 6) {
-      emailErr.textContent = 'Password kam se kam 6 harf ka likho.';
+      emailErr.textContent = 'Write a password of at least 6 characters.';
       return;
     }
-    if (!sb) { emailErr.textContent = 'Setup abhi chal raha hai, thodi der mein try karo.'; return; }
+    if (!sb) { emailErr.textContent = 'Setup is still in progress, try again in a little while.'; return; }
     var btn = document.getElementById('emailContinue');
-    btn.disabled = true; btn.textContent = 'Check ho raha hai...';
+    btn.disabled = true; btn.textContent = 'Checking...';
     try {
       var r = await sb.auth.signInWithPassword({ email: email, password: password });
       if (r.error) {
@@ -763,7 +764,7 @@
         if (s.error) {
           if (/already registered|already exists/i.test(s.error.message || '')) {
             await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
-            emailErr.textContent = 'Is email ka account pehle se hai. Password set karne ka link email par bhej diya — link kholo, naya password set karo, phir wapas aakar login karo.';
+            emailErr.textContent = 'This email already has an account. A password-set link has been sent to your email — open the link, set a new password, then come back and log in.';
             btn.disabled = false; btn.textContent = 'Continue';
             return;
           }
@@ -774,7 +775,7 @@
         await afterLogin(r.data && r.data.user);
       }
     } catch (e) {
-      emailErr.textContent = (e && e.message) || 'Login nahi hua. Dobara try karo.';
+      emailErr.textContent = (e && e.message) || 'Login failed. Try again.';
     }
     btn.disabled = false; btn.textContent = 'Continue';
   });
@@ -791,17 +792,17 @@
     var p2 = document.getElementById('newPassword2').value;
     var err = document.getElementById('setPassErr');
     err.textContent = '';
-    if (!p1 || p1.length < 6) { err.textContent = 'Password kam se kam 6 harf ka likho.'; return; }
-    if (p1 !== p2) { err.textContent = 'Dono password aik jaise likho.'; return; }
-    if (!sb) { err.textContent = 'Setup abhi chal raha hai.'; return; }
+    if (!p1 || p1.length < 6) { err.textContent = 'Write a password of at least 6 characters.'; return; }
+    if (p1 !== p2) { err.textContent = 'Write the same password twice.'; return; }
+    if (!sb) { err.textContent = 'Setup is still in progress.'; return; }
     var btn = document.getElementById('setPassConfirm');
-    btn.disabled = true; btn.textContent = 'Save ho raha hai...';
+    btn.disabled = true; btn.textContent = 'Saving...';
     try {
       var r = await sb.auth.updateUser({ password: p1 });
       if (r.error) throw r.error;
       await afterLogin(r.data && r.data.user);
     } catch (e) {
-      err.textContent = (e && e.message) || 'Save nahi hua. Dobara try karo.';
+      err.textContent = (e && e.message) || "Couldn't save. Try again.";
     }
     btn.disabled = false; btn.textContent = 'Confirm';
   });
@@ -811,15 +812,15 @@
     var mm = String(mSel.value).padStart(2, '0');
     var dd = String(dSel.value).padStart(2, '0');
     var birthday = ySel.value + '-' + mm + '-' + dd;
-    if (!sb) { bdayErr.textContent = 'Setup abhi chal raha hai.'; return; }
+    if (!sb) { bdayErr.textContent = 'Setup is still in progress.'; return; }
     var btn = document.getElementById('bdayConfirm');
-    btn.disabled = true; btn.textContent = 'Save ho raha hai...';
+    btn.disabled = true; btn.textContent = 'Saving...';
     try {
       var r = await sb.auth.updateUser({ data: { birthday: birthday } });
       if (r.error) throw r.error;
       await afterLogin(r.data && r.data.user);
     } catch (e) {
-      bdayErr.textContent = (e && e.message) || 'Save nahi hua. Dobara try karo.';
+      bdayErr.textContent = (e && e.message) || "Couldn't save. Try again.";
     }
     btn.disabled = false; btn.textContent = 'Confirm';
   });
@@ -954,23 +955,23 @@
   document.getElementById('redeemConfirm').addEventListener('click', async function () {
     var code = redeemInputs.map(function (b) { return b.value; }).join('');
     redeemMsg.className = 'redeem-msg';
-    if (code.length !== 6) { redeemMsg.textContent = '6 harf ka code likho.'; redeemMsg.classList.add('bad'); return; }
+    if (code.length !== 6) { redeemMsg.textContent = 'Write the 6-character code.'; redeemMsg.classList.add('bad'); return; }
     var btn = document.getElementById('redeemConfirm');
-    btn.disabled = true; btn.textContent = 'Check ho raha hai...';
+    btn.disabled = true; btn.textContent = 'Checking...';
     try {
       var r = await fetch('/api/agent/redeem', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ client_id: clientId, code: code })
       });
       var d = await r.json();
-      if (!r.ok) throw new Error(d.error || 'Redeem nahi hua.');
-      redeemMsg.textContent = 'Congratulations! +' + d.bonus + ' tokens mil gaye. Balance: ' + d.tokens;
+      if (!r.ok) throw new Error(d.error || "Couldn't redeem.");
+      redeemMsg.textContent = 'Congratulations! +' + d.bonus + ' tokens. Balance: ' + d.tokens;
       redeemMsg.classList.add('ok');
       myTokens = d.tokens;
       document.getElementById('tokenChip').textContent = '🪙 ' + d.tokens;
       document.getElementById('setTokens').textContent = d.tokens;
     } catch (e) {
-      redeemMsg.textContent = (e && e.message) || 'Redeem nahi hua. Dobara try karo.';
+      redeemMsg.textContent = (e && e.message) || "Couldn't redeem. Try again.";
       redeemMsg.classList.add('bad');
     }
     btn.disabled = false; btn.textContent = 'Confirm';
@@ -1007,9 +1008,9 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ client_id: clientId, key: 'feed_prompt', value: v })
       });
-      document.getElementById('feedSaved').textContent = 'Save ho gaya.';
+      document.getElementById('feedSaved').textContent = 'Saved.';
     } catch (e) {
-      document.getElementById('feedSaved').textContent = 'Save nahi hua.';
+      document.getElementById('feedSaved').textContent = "Couldn't save.";
     }
   });
 

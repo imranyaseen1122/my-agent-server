@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ur">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -55,13 +55,13 @@
   <img class="logo-spin" src="/logo-512.png" alt="logo" onerror="this.style.display='none'">
   <div><div class="name">My Agent</div><div class="sub">Admin Panel</div></div>
   <div class="spacer"></div>
-  <a href="/">← App kholo</a>
+  <a href="/">← Open app</a>
 </header>
 <main>
   <!-- Login / setup -->
   <div class="card" id="authCard">
     <h2 id="authTitle">Admin Login</h2>
-    <p class="hint" id="authHint">Apna admin email aur password likho.</p>
+    <p class="hint" id="authHint">Write your admin email and password.</p>
     <label>Email</label>
     <input id="email" type="email" placeholder="admin email" autocomplete="username">
     <label>Password</label>
@@ -89,16 +89,16 @@
         <div class="stat"><b id="stToday">–</b><span>Today</span></div>
         <div class="stat"><b id="stUsers">–</b><span>Users</span></div>
       </div>
-      <label>Agent ka naam</label>
+      <label>Agent name</label>
       <input id="setName" type="text">
       <label>Welcome message</label>
       <textarea id="setWelcome"></textarea>
-      <h2 style="margin-top:18px">Token nizam</h2>
-      <label>Naye user ko shuru mein kitne tokens milen</label>
+      <h2 style="margin-top:18px">Token system</h2>
+      <label>How many tokens a new user starts with</label>
       <input id="setTokensStart" type="number" min="0" max="1000000">
-      <label>Invite code redeem karne par kitne tokens milen (dono ko)</label>
+      <label>How many tokens both sides get when an invite code is redeemed</label>
       <input id="setTokensBonus" type="number" min="0" max="1000000">
-      <label>Code kitne ghante ke andar redeem ho (join karne ke baad)</label>
+      <label>Within how many hours the code must be redeemed (after joining)</label>
       <input id="setRedeemHours" type="number" min="1" max="720">
       <div class="err" id="setErr"></div>
       <div class="ok" id="setOk"></div>
@@ -106,28 +106,28 @@
     </div>
 
     <div class="card hidden" id="tab-knowledge">
-      <h2>Knowledge — Agent ko kya pata ho</h2>
-      <p class="hint">Yahan sawal aur jawab likho. User wohi sawal poochhe to agent yehi jawab de ga.</p>
+      <h2>Knowledge — what the agent should know</h2>
+      <p class="hint">Write a question and an answer here. When a user asks the same question, the agent will give this answer.</p>
       <label>Sawal</label>
-      <input id="kQ" type="text" placeholder="jaise: Token kya hai">
+      <input id="kQ" type="text" placeholder="like: What is a token">
       <label>Jawab</label>
-      <textarea id="kA" placeholder="jawab likho..."></textarea>
+      <textarea id="kA" placeholder="write the answer..."></textarea>
       <div class="err" id="kErr"></div>
       <button id="addKBtn">Add knowledge</button>
       <div id="kList" style="margin-top:16px"></div>
     </div>
 
     <div class="card hidden" id="tab-users">
-      <h2>Users — App kaun use kar raha hai</h2>
-      <p class="hint">Har user ka naam, token balance, invite code, kitne messages aur aakhri dafa kab aaya. "Chats" par tap karo to us ki poori chat dikhe gi.</p>
+      <h2>Users — who is using the app</h2>
+      <p class="hint">Each user's name, token balance, invite code, message count and last visit. Tap "Chats" to see their full chat.</p>
       <div id="userList" style="margin-top:10px"></div>
       <button class="secondary" id="reloadUsersBtn">Reload</button>
     </div>
 
     <div class="card hidden" id="tab-chats">
       <h2>Chats</h2>
-      <p class="hint">Users ne kya poochha aur agent ne kya jawab diya. Kisi aik user ki chat dekhni ho to neeche se us ko chuno.</p>
-      <label>User chuno</label>
+      <p class="hint">What users asked and what the agent answered. To see one user's chat, choose them below.</p>
+      <label>Choose a user</label>
       <select id="chatUserFilter" style="width:100%;padding:10px;border:1.5px solid #cfd6e4;border-radius:10px;margin-bottom:10px"></select>
       <div class="chat-log" id="chatLog"></div>
       <button class="secondary" id="reloadChatsBtn">Reload</button>
@@ -149,12 +149,12 @@
 
   function checkStatus() {
     api('/api/admin/status').then(function (r) {
-      if (!r.ok) { show($('authErr'), 'Database abhi ready nahi — aik minute baad dobara try karo.'); return; }
+      if (!r.ok) { show($('authErr'), "The database isn't ready yet — try again in a minute."); return; }
       isSetup = !r.data.has_admin;
       if (r.data.logged_in) { showPanel(); return; }
       if (isSetup) {
         $('authTitle').textContent = 'Create Admin Account';
-        $('authHint').textContent = 'Pehli dafa admin banao: apna admin email aur aik mazboot password (8+ characters) likho. Ye password sirf tumhe pata hoga — kahin likha nahi jaye ga.';
+        $('authHint').textContent = 'Create the admin for the first time: write your admin email and a strong password (8+ characters). Only you will know this password — it will not be written anywhere.';
         $('authBtn').textContent = 'Create admin';
       }
     });
@@ -170,11 +170,11 @@
     var email = $('email').value.trim();
     var pw = $('password').value;
     hide($('authErr')); hide($('authOk'));
-    if (!email || !pw) { show($('authErr'), 'Email aur password dono likho.'); return; }
+    if (!email || !pw) { show($('authErr'), 'Write both the email and the password.'); return; }
     var path = isSetup ? '/api/admin/setup' : '/api/admin/login';
     api(path, { method: 'POST', body: JSON.stringify({ email: email, password: pw }) }).then(function (r) {
       if (r.ok) { showPanel(); }
-      else show($('authErr'), r.data.error || 'Login nahi hua.');
+      else show($('authErr'), r.data.error || 'Login failed.');
     });
   });
 
@@ -216,8 +216,8 @@
       tokens_redeem_bonus: $('setTokensBonus').value,
       redeem_window_hours: $('setRedeemHours').value
     })}).then(function (r) {
-      if (r.ok) show($('setOk'), 'Settings save ho gayi.');
-      else show($('setErr'), r.data.error || 'Save nahi hui.');
+      if (r.ok) show($('setOk'), 'Settings saved.');
+      else show($('setErr'), r.data.error || "Couldn't save.");
     });
   });
 
@@ -244,7 +244,7 @@
         var row = document.createElement('div');
         var toggle = document.createElement('button');
         toggle.className = 'small secondary';
-        toggle.textContent = item.active ? 'Band karo' : 'Chalao';
+        toggle.textContent = item.active ? 'Turn off' : 'Turn on';
         toggle.addEventListener('click', function () {
           api('/api/admin/knowledge/' + item.id, { method: 'PUT', body: JSON.stringify({ question: item.question, answer: item.answer, active: !item.active }) }).then(loadKnowledge);
         });
@@ -252,11 +252,11 @@
         del.className = 'small danger';
         del.textContent = 'Delete';
         del.addEventListener('click', function () {
-          if (confirm('Delete kar doon?')) api('/api/admin/knowledge/' + item.id, { method: 'DELETE' }).then(function () { loadKnowledge(); loadStats(); });
+          if (confirm('Delete this?')) api('/api/admin/knowledge/' + item.id, { method: 'DELETE' }).then(function () { loadKnowledge(); loadStats(); });
         });
         row.appendChild(toggle); row.appendChild(del);
         div.appendChild(b);
-        if (!item.active) { var off = document.createElement('span'); off.className = 'off'; off.textContent = ' (band hai)'; div.appendChild(off); }
+        if (!item.active) { var off = document.createElement('span'); off.className = 'off'; off.textContent = ' (off)'; div.appendChild(off); }
         div.appendChild(p); div.appendChild(row);
         list.appendChild(div);
       });
@@ -266,10 +266,10 @@
   $('addKBtn').addEventListener('click', function () {
     hide($('kErr'));
     var q = $('kQ').value.trim(), a = $('kA').value.trim();
-    if (!q || !a) { show($('kErr'), 'Sawal aur jawab dono likho.'); return; }
+    if (!q || !a) { show($('kErr'), 'Write both the question and the answer.'); return; }
     api('/api/admin/knowledge', { method: 'POST', body: JSON.stringify({ question: q, answer: a }) }).then(function (r) {
       if (r.ok) { $('kQ').value = ''; $('kA').value = ''; loadKnowledge(); loadStats(); }
-      else show($('kErr'), r.data.error || 'Add nahi hua.');
+      else show($('kErr'), r.data.error || "Couldn't add.");
     });
   });
 
@@ -278,35 +278,35 @@
       if (!r.ok) return;
       var list = $('userList');
       list.innerHTML = '';
-      if (r.data.users.length === 0) { list.textContent = 'Abhi koi user nahi.'; return; }
+      if (r.data.users.length === 0) { list.textContent = 'No users yet.'; return; }
       // Chats filter dropdown bhi isi list se bharta hai.
       var sel = $('chatUserFilter');
       var cur = sel.value;
       sel.innerHTML = '';
-      var all = document.createElement('option'); all.value = ''; all.textContent = 'Sab users (taaza 50)'; sel.appendChild(all);
+      var all = document.createElement('option'); all.value = ''; all.textContent = 'All users (latest 50)'; sel.appendChild(all);
       r.data.users.forEach(function (u) {
         var div = document.createElement('div');
         div.className = 'k-item';
         var b = document.createElement('b'); b.textContent = u.name || u.who;
         var p = document.createElement('p');
-        p.textContent = (u.name ? u.who + ' · ' : '') + 'Tokens: ' + (u.tokens === null ? '–' : u.tokens) + ' · Invite: ' + (u.invite_code || '–') + ' · Messages: ' + u.msgs + (u.last_seen ? ' · Aakhri: ' + new Date(u.last_seen).toLocaleString() : '');
+        p.textContent = (u.name ? u.who + ' · ' : '') + 'Tokens: ' + (u.tokens === null ? '–' : u.tokens) + ' · Invite: ' + (u.invite_code || '–') + ' · Messages: ' + u.msgs + (u.last_seen ? ' · Last: ' + new Date(u.last_seen).toLocaleString() : '');
         var row = document.createElement('div');
         var view = document.createElement('button');
-        view.className = 'small secondary'; view.textContent = 'Chats dekho';
+        view.className = 'small secondary'; view.textContent = 'View chats';
         view.addEventListener('click', function () { showUserChats(u.who); });
         var setT = document.createElement('button');
-        setT.className = 'small secondary'; setT.textContent = 'Tokens badlo';
+        setT.className = 'small secondary'; setT.textContent = 'Change tokens';
         setT.addEventListener('click', function () {
-          var v = prompt('Is user ke tokens kitne kar doon?', String(u.tokens === null ? 100 : u.tokens));
+          var v = prompt('How many tokens should this user have?', String(u.tokens === null ? 100 : u.tokens));
           if (v === null) return;
           api('/api/admin/users/' + encodeURIComponent(u.who) + '/tokens', { method: 'POST', body: JSON.stringify({ tokens: parseInt(v, 10) }) }).then(function (rr) {
-            if (rr.ok) loadUsers(); else alert(rr.data.error || 'Save nahi hua.');
+            if (rr.ok) loadUsers(); else alert(rr.data.error || "Couldn't save.");
           });
         });
         var del = document.createElement('button');
         del.className = 'small danger'; del.textContent = 'Delete';
         del.addEventListener('click', function () {
-          if (confirm('Is user ka saara data (chats + yaad-dasht) delete kar doon?')) {
+          if (confirm("Delete all of this user's data (chats + memory)?")) {
             api('/api/admin/users/' + encodeURIComponent(u.who), { method: 'DELETE' }).then(function () { loadUsers(); loadStats(); });
           }
         });
@@ -340,7 +340,7 @@
       if (!r.ok) return;
       var log = $('chatLog');
       log.innerHTML = '';
-      if (r.data.chats.length === 0) { log.textContent = 'Abhi koi chat nahi.'; return; }
+      if (r.data.chats.length === 0) { log.textContent = 'No chats yet.'; return; }
       r.data.chats.forEach(function (c) {
         var div = document.createElement('div');
         div.className = 'row';

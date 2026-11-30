@@ -4,12 +4,12 @@
 
 INSERT INTO agent_settings (key, value) VALUES
   ('agent_name', 'My Agent'),
-  ('welcome_message', 'Assalam o Alaikum! Main My Agent hoon. Mujh se kuch bhi poochho — Muse AI, video, ya koi aur sawal.')
+  ('welcome_message', 'Hello! I''m My Agent. Ask me anything — Muse AI, video, or any other question.')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 
 INSERT INTO agent_knowledge (question, answer, active) VALUES
-('Muse AI kya hai', 'Muse AI Meta ka personal AI assistant hai. Ye chat karta hai, tumhe yaad rakhta hai, tumhare apps se connect hota hai, background mein kaam karta hai, images aur videos banata hai, aur voice se bhi baat karta hai. Website: muse.ai. Free plan bhi hai.', TRUE),
-('Muse AI account kaise banaye', 'Muse AI account banane ke liye: 1. muse.ai kholo 2. Email ya phone number daalo, Continue dabao 3. Code aayega, woh daalo 4. Naam aur date of birth likho 5. Age check (18+) poora karo 6. Apne assistant ka naam rakho, phir chat shuru! Pakistan mein Muse officially waitlist par hai, aur naye account par 18+ age check aata hai.', TRUE),
-('Token kya hai', 'Token Muse ki currency hai — har jawab, photo aur video par token kharch hote hain. Video par sab se zyada lagte hain. Free plan mein limited token milte hain. Redeem code se bonus token mil sakte hain — code Settings → General → Redeem mein daalna hota hai, account banane ke 48 ghante ke andar. Offer badal sakta hai, is liye apne account mein balance khud check karo.', TRUE),
-('Video kaise banaye', 'Video banane ke liye prompt likho — jaise "aik aadmi chai bana raha hai" — AI chhoti video clips banata hai (aik clip 8 second ki, aik scene). Apni photo se bhi video banti hai. Music/audio alag se lagta hai. Video par token zyada lagte hain.', TRUE),
-('Voice kya hai', 'Voice ke do tareeqe hain: mic dabao aur bol kar baat karo, ya AI ki awaz mein jawab suno. Video mein asli awaz tumhari apni recording hoti hai — phone par record karo, phir video par lagao.', TRUE);
+('What is Muse AI', 'Muse AI is Meta''s personal AI assistant. It chats, remembers you, connects to your apps, works in the background, makes images and videos, and talks by voice too. Website: muse.ai. There is a free plan too.', TRUE),
+('How to create a Muse AI account', 'To create a Muse AI account: 1. Open muse.ai 2. Enter your email or phone number, tap Continue 3. Enter the code you receive 4. Write your name and date of birth 5. Complete the age check (18+) 6. Name your assistant, then start chatting! In Pakistan Muse is officially on the waitlist, and new accounts get an 18+ age check.', TRUE),
+('What is a token', 'Tokens are My Agent''s currency — every user starts with 100 tokens. Redeem a friend''s invite code and you BOTH get +100 tokens (within 48 hours of creating the account). To see your code and balance, open Settings → Invite & Redeem. Never share your password or code with anyone.', TRUE),
+('How to make a video', 'To make a video, write a prompt — like "a man making tea" — and the AI makes short video clips (one clip is 8 seconds, one scene). Videos can also be made from your photo. Music/audio is added separately.', TRUE),
+('What is voice', 'There are two ways to use voice: tap the mic and talk, or listen to an answer in the AI''s voice. In a video, the real voice is your own recording — record it on your phone, then add it to the video.', TRUE);

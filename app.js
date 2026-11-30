@@ -85,6 +85,28 @@ async function query(text, params) {
   }
 })();
 
+// One-time migration (marker-guarded, best effort): the app's UI is now
+// English, so the live welcome message switches to English too.
+(async function welcomeEnglishMigration() {
+  try {
+    const done = await query(
+      "SELECT 1 FROM agent_settings WHERE key = 'welcome_en_done'",
+      []
+    );
+    if (done.rows.length > 0) return;
+    await query(
+      "UPDATE agent_settings SET value = $1 WHERE key = 'welcome_message'",
+      ["Hello! I'm My Agent. Ask me anything — Muse AI, video, or any other question."]
+    );
+    await query(
+      "INSERT INTO agent_settings (key, value) VALUES ('welcome_en_done', '1') ON CONFLICT (key) DO NOTHING",
+      []
+    );
+  } catch (err) {
+    console.error('welcome English migration failed:', err.message);
+  }
+})();
+
 // ---------------------------------------------------------------------------
 // Middleware
 // ---------------------------------------------------------------------------
@@ -161,7 +183,7 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 
 const DEFAULT_SETTINGS = {
   agent_name: 'My Agent',
-  welcome_message: 'Assalam o Alaikum! Main My Agent hoon. Mujh se kuch bhi poochho — Muse AI, video, ya koi aur sawal.',
+  welcome_message: "Hello! I'm My Agent. Ask me anything — Muse AI, video, or any other question.",
   tokens_start: '100',
   tokens_redeem_bonus: '100',
   redeem_window_hours: '48',
@@ -306,7 +328,7 @@ app.post('/api/agent/chat', async (req, res) => {
   logChat('user', message, clientId);
   logChat('assistant', answer.text, clientId);
 
-  res.json({ reply: answer.text, wa: null });
+  res.json({ reply: answer.text, wa: null, fallback: answer.fallback === true });
 });
 
 // ---------------------------------------------------------------------------
@@ -409,7 +431,7 @@ app.post('/api/agent/redeem', async (req, res) => {
       joined.rows.length &&
       Date.now() - new Date(joined.rows[0].updated_at).getTime() > redeemWindowMs
     ) {
-      return res.status(400).json({ error: 'Waqt guzar gaya hai — code account banane ke baad wali muddat ke andar redeem hota hai.' });
+      return res.status(400).json({ error: 'The time has passed — the code must be redeemed within the window after creating the account.' });
     }
     await saveMemory(clientId, 'redeemed_' + code, '1');
     const start = parseInt(settings.tokens_start, 10);
