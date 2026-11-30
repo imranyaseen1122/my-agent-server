@@ -672,6 +672,11 @@
     btn.disabled = true; btn.textContent = 'Check ho raha hai...';
     try {
       var r = await sb.auth.verifyOtp({ email: authEmail, token: token, type: 'email' });
+      if (r.error && /expired|invalid/i.test(r.error.message || '')) {
+        // Naye user ka code 'signup' type ka hota hai, purane user ka 'email'
+        // type ka — pehla na chale to doosra try karo.
+        r = await sb.auth.verifyOtp({ email: authEmail, token: token, type: 'signup' });
+      }
       if (r.error) throw r.error;
       await afterLogin(r.data && r.data.user);
     } catch (e) {
