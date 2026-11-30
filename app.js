@@ -233,6 +233,21 @@ app.get('/api/agent/settings', async (req, res) => {
   });
 });
 
+// Public Supabase config for visitor sign-up (email OTP). The anon key is
+// public by design — it is safe to ship to the browser, and Supabase Auth
+// enforces its own rules server-side. Without these env vars the sign-up
+// screen shows a "setup in progress" note instead of breaking.
+app.get('/api/config', (req, res) => {
+  setPublicCache(res);
+  const url = (process.env.SUPABASE_URL || '').trim();
+  const anonKey = (process.env.SUPABASE_ANON_KEY || '').trim();
+  res.json({
+    auth_enabled: Boolean(url && anonKey),
+    supabase_url: url || null,
+    supabase_anon_key: anonKey || null,
+  });
+});
+
 app.post('/api/agent/chat', async (req, res) => {
   const message = String((req.body && req.body.message) || '').trim();
   if (!message) return res.status(400).json({ error: 'Please write a message first.' });

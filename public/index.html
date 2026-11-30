@@ -9,6 +9,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/logo-512.png">
 <link rel="apple-touch-icon" href="/logo-512.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -17,6 +18,56 @@
     background: #f4f6fb; color: #1a1a2e;
     display: flex; flex-direction: column; height: 100dvh;
   }
+  /* The logo spins slowly, like a sparkle. */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .logo-spin { animation: spin 6s linear infinite; }
+  .hidden { display: none !important; }
+
+  /* ---------- Sign-up screens (video jaisa flow) ---------- */
+  #authView {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 24px 20px; background: #fff;
+    text-align: center; overflow-y: auto;
+  }
+  #authView .logo { width: 84px; height: 84px; border-radius: 22px; margin-bottom: 18px; }
+  #authView h1 { font-size: 26px; font-weight: 700; color: #111; line-height: 1.35; min-height: 72px; }
+  #authView h1 .gold { color: #d4af37; }
+  #authView .tagline-fade { transition: opacity .3s; }
+  #authView .auth-sub { font-size: 15px; color: #444; margin: 14px 0 22px; font-weight: 600; }
+  #authView .auth-card { width: 100%; max-width: 380px; }
+  #authView input[type="email"], #authView input[type="text"] {
+    width: 100%; border: 1.5px solid #ccc; border-radius: 12px;
+    padding: 14px 16px; font-size: 16px; outline: none; background: #fff;
+  }
+  #authView input:focus { border-color: #0a1f44; }
+  #authView .btn-black {
+    width: 100%; background: #111; color: #fff; border: none; border-radius: 12px;
+    padding: 14px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 12px;
+  }
+  #authView .btn-black:disabled { opacity: .5; cursor: default; }
+  #authView .btn-link {
+    background: none; border: none; color: #0a1f44; font-size: 14px; cursor: pointer;
+    margin-top: 14px; text-decoration: underline;
+  }
+  #authView .fine { font-size: 12px; color: #888; margin-top: 18px; line-height: 1.5; max-width: 380px; }
+  #authView .err { color: #c0392b; font-size: 13px; margin-top: 10px; min-height: 18px; }
+  #authView .back { align-self: flex-start; background: none; border: none; font-size: 22px; cursor: pointer; color: #111; margin-bottom: 8px; }
+  #authView .code-row { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+  #authView .code-row input {
+    width: 46px; height: 52px; text-align: center; font-size: 22px; font-weight: 700;
+    border: 1.5px solid #ccc; border-radius: 10px; outline: none; padding: 0;
+  }
+  #authView .code-row input:focus { border-color: #0a1f44; }
+  #authView .remember { display: flex; align-items: center; gap: 8px; justify-content: center; margin-top: 16px; font-size: 14px; color: #444; }
+  #authView .bday-row { display: flex; gap: 8px; margin-top: 6px; }
+  #authView .bday-row select {
+    flex: 1; border: 1.5px solid #ccc; border-radius: 12px; padding: 13px 8px;
+    font-size: 15px; outline: none; background: #fff; min-width: 0;
+  }
+  #authView .about { font-size: 14px; color: #555; line-height: 1.6; max-width: 380px; margin-top: 12px; text-align: left; }
+
+  /* ---------- Chat view ---------- */
+  #chatView { flex: 1; display: flex; flex-direction: column; height: 100dvh; }
   header {
     background: linear-gradient(135deg, #0a1f44, #123a6d);
     color: #fff; padding: 12px 16px;
@@ -24,13 +75,11 @@
     box-shadow: 0 2px 10px rgba(0,0,0,.15);
   }
   header img { width: 44px; height: 44px; border-radius: 12px; background: #fff; }
-  /* The logo spins slowly, like a sparkle. */
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .logo-spin { animation: spin 6s linear infinite; }
   header .name { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
   header .sub { font-size: 12px; color: #ffd700; opacity: .9; }
   header .spacer { flex: 1; }
   header a.admin-link { color: #ffd700; font-size: 13px; text-decoration: none; border: 1px solid rgba(255,215,0,.5); padding: 6px 10px; border-radius: 20px; }
+  header button.signout { background: none; color: #fff; font-size: 13px; border: 1px solid rgba(255,255,255,.4); padding: 6px 10px; border-radius: 20px; cursor: pointer; }
   main {
     flex: 1; overflow-y: auto; padding: 16px;
     max-width: 760px; width: 100%; margin: 0 auto;
@@ -71,41 +120,120 @@
 </style>
 </head>
 <body>
-<header>
-  <img class="logo-spin" src="/logo-512.png" alt="My Agent logo" onerror="this.style.display='none'">
-  <div>
-    <div class="name" id="agentName">My Agent</div>
-    <div class="sub">Personal AI Assistant</div>
+
+<!-- ======================= SIGN-UP (video jaisa flow) ======================= -->
+<div id="authView">
+  <img class="logo logo-spin" src="/logo-512.png" alt="My Agent logo" onerror="this.style.display='none'">
+  <h1 id="tagline" class="tagline-fade"><span class="gold">My Agent</span>, AI that gets it done for you</h1>
+
+  <!-- Step 1: email -->
+  <div id="stepEmail" class="auth-card">
+    <div class="auth-sub">Log in or create an account</div>
+    <input id="authEmail" type="email" placeholder="Mobile number or email" autocomplete="email">
+    <button id="emailContinue" class="btn-black">Continue</button>
+    <div><button id="learnMore" class="btn-link">Learn more</button></div>
+    <div id="aboutText" class="about hidden">My Agent aap ka personal AI assistant hai — sawal poochho, store aur Muse AI ke baare mein jaano, aur woh aap ko yaad rakhta hai. Account banane ke liye email par aik code aayega.</div>
+    <div class="err" id="emailErr"></div>
+    <div class="fine">Code aap ke email par aayega. Account banane se aap My Agent ko apna email aur birthday batate hain — yeh sirf aap ke account ke liye hai.</div>
   </div>
-  <div class="spacer"></div>
-  <a class="admin-link" href="/admin">Admin</a>
-</header>
-<main id="chat">
-  <div class="chips" id="chips">
-    <button data-q="Ronaq Deals ki price kya hai">Store price</button>
-    <button data-q="Delivery charges kitne hain">Delivery</button>
-    <button data-q="Muse AI kya hai">Muse AI kya hai</button>
-    <button data-q="Token kya hai">Token kya hai</button>
-    <button data-q="Video kaise banaye">Video kaise banaye</button>
+
+  <!-- Step 2: 6-digit code -->
+  <div id="stepCode" class="auth-card hidden">
+    <button class="back" id="codeBack" title="Back">&#8592;</button>
+    <div class="auth-sub">Enter your code to sign up</div>
+    <div class="code-row" id="codeRow">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 1">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5">
+      <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6">
+    </div>
+    <button id="codeContinue" class="btn-black">Continue</button>
+    <div><button id="resendCode" class="btn-link">Resend code</button></div>
+    <label class="remember"><input type="checkbox" id="rememberDevice" checked> Remember this device</label>
+    <div class="err" id="codeErr"></div>
+    <div class="fine" id="codeSentTo"></div>
   </div>
-</main>
-<footer>
-  <div class="composer">
-    <input id="input" type="text" placeholder="Yahan likho..." autocomplete="off" maxlength="1000">
-    <button id="send" title="Send">➤</button>
+
+  <!-- Step 3: birthday -->
+  <div id="stepBirthday" class="auth-card hidden">
+    <div class="auth-sub">What's your birthday?</div>
+    <div class="bday-row">
+      <select id="bMonth" aria-label="Month"></select>
+      <select id="bDay" aria-label="Day"></select>
+      <select id="bYear" aria-label="Year"></select>
+    </div>
+    <button id="bdayConfirm" class="btn-black">Confirm</button>
+    <div class="err" id="bdayErr"></div>
   </div>
-  <div class="note">My Agent aik auto-helper hai — jo nahi janta, WhatsApp par Imran se poochhwata hai.</div>
-</footer>
+
+  <!-- Setup still in progress (only when the server has no Supabase keys yet) -->
+  <div id="stepSetup" class="auth-card hidden">
+    <div class="auth-sub">Account setup abhi chal raha hai</div>
+    <div class="fine">Thodi der mein dobara try karo — account banane ka step jald aa raha hai.</div>
+  </div>
+</div>
+
+<!-- ======================= CHAT ======================= -->
+<div id="chatView" class="hidden">
+  <header>
+    <img class="logo-spin" src="/logo-512.png" alt="My Agent logo" onerror="this.style.display='none'">
+    <div>
+      <div class="name" id="agentName">My Agent</div>
+      <div class="sub">Personal AI Assistant</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="signout" id="signOutBtn">Sign out</button>
+    <a class="admin-link" href="/admin">Admin</a>
+  </header>
+  <main id="chat">
+    <div class="chips" id="chips">
+      <button data-q="Ronaq Deals ki price kya hai">Store price</button>
+      <button data-q="Delivery charges kitne hain">Delivery</button>
+      <button data-q="Muse AI kya hai">Muse AI kya hai</button>
+      <button data-q="Token kya hai">Token kya hai</button>
+      <button data-q="Video kaise banaye">Video kaise banaye</button>
+    </div>
+  </main>
+  <footer>
+    <div class="composer">
+      <input id="input" type="text" placeholder="Yahan likho..." autocomplete="off" maxlength="1000">
+      <button id="send" title="Send">➤</button>
+    </div>
+    <div class="note">My Agent aik auto-helper hai — jo nahi janta, WhatsApp par Imran se poochhwata hai.</div>
+  </footer>
+</div>
 <a class="wa-float" id="waFloat" href="https://wa.me/923372856143" target="_blank" rel="noopener">
   <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
   WhatsApp
 </a>
 <script>
 (function () {
+  var authView = document.getElementById('authView');
+  var chatView = document.getElementById('chatView');
   var chat = document.getElementById('chat');
   var input = document.getElementById('input');
   var sendBtn = document.getElementById('send');
   var chips = document.getElementById('chips');
+
+  // Rotating tagline on the sign-up screen (video jaisa).
+  var taglines = [
+    'AI that gets it done for you',
+    'answers your questions',
+    'remembers you'
+  ];
+  var tagEl = document.getElementById('tagline');
+  var tagIdx = 0;
+  setInterval(function () {
+    if (authView.classList.contains('hidden')) return;
+    tagIdx = (tagIdx + 1) % taglines.length;
+    tagEl.style.opacity = 0;
+    setTimeout(function () {
+      tagEl.innerHTML = '<span class="gold">My Agent</span>, ' + taglines[tagIdx];
+      tagEl.style.opacity = 1;
+    }, 300);
+  }, 2600);
 
   // Persistent client id so the agent remembers this visitor (Muse jaisa
   // nizam) — stored only in this browser, never shared with anyone.
@@ -114,6 +242,15 @@
     clientId = 'web-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     localStorage.setItem('myagent_client_id', clientId);
   }
+
+  function showStep(id) {
+    ['stepEmail', 'stepCode', 'stepBirthday', 'stepSetup'].forEach(function (s) {
+      document.getElementById(s).classList.add('hidden');
+    });
+    if (id) document.getElementById(id).classList.remove('hidden');
+  }
+  function showAuth() { authView.classList.remove('hidden'); chatView.classList.add('hidden'); }
+  function showChat() { authView.classList.add('hidden'); chatView.classList.remove('hidden'); }
 
   function addMsg(text, who, wa) {
     var div = document.createElement('div');
@@ -180,21 +317,189 @@
     if (b) ask(b.getAttribute('data-q'));
   });
 
-  // Load the agent name + welcome message from the server, and point the
-  // floating WhatsApp button at the number the admin set.
-  fetch('/api/agent/settings')
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (d.agent_name) document.getElementById('agentName').textContent = d.agent_name;
-      if (d.welcome_message) addMsg(d.welcome_message, 'bot');
-      if (d.whatsapp_number) {
-        var digits = d.whatsapp_number.replace(/[^0-9]/g, '');
-        if (digits) document.getElementById('waFloat').href = 'https://wa.me/' + digits;
-      }
-    })
-    .catch(function () {
-      addMsg('Assalam o Alaikum! Main My Agent hoon. Mujh se kuch bhi poochho.', 'bot');
+  var chatStarted = false;
+  function startChat() {
+    if (chatStarted) return;
+    chatStarted = true;
+    showChat();
+    // Load the agent name + welcome message from the server, and point the
+    // floating WhatsApp button at the number the admin set.
+    fetch('/api/agent/settings')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.agent_name) document.getElementById('agentName').textContent = d.agent_name;
+        if (d.welcome_message) addMsg(d.welcome_message, 'bot');
+        if (d.whatsapp_number) {
+          var digits = d.whatsapp_number.replace(/[^0-9]/g, '');
+          if (digits) document.getElementById('waFloat').href = 'https://wa.me/' + digits;
+        }
+      })
+      .catch(function () {
+        addMsg('Assalam o Alaikum! Main My Agent hoon. Mujh se kuch bhi poochho.', 'bot');
+      });
+  }
+
+  document.getElementById('signOutBtn').addEventListener('click', async function () {
+    try { if (window.__sb) await window.__sb.auth.signOut(); } catch (e) {}
+    localStorage.removeItem('myagent_client_id');
+    location.reload();
+  });
+
+  // ------------------------- Sign-up flow -------------------------
+  var sb = null;
+  var authEmail = '';
+  var emailInput = document.getElementById('authEmail');
+  var emailErr = document.getElementById('emailErr');
+  var codeErr = document.getElementById('codeErr');
+  var bdayErr = document.getElementById('bdayErr');
+  var codeInputs = Array.prototype.slice.call(document.querySelectorAll('#codeRow input'));
+
+  document.getElementById('learnMore').addEventListener('click', function () {
+    document.getElementById('aboutText').classList.toggle('hidden');
+  });
+
+  // Code boxes: type a digit -> jump to the next box; backspace -> previous.
+  codeInputs.forEach(function (box, i) {
+    box.addEventListener('input', function () {
+      box.value = box.value.replace(/[^0-9]/g, '').slice(0, 1);
+      if (box.value && i < codeInputs.length - 1) codeInputs[i + 1].focus();
     });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Backspace' && !box.value && i > 0) codeInputs[i - 1].focus();
+      if (e.key === 'Enter') document.getElementById('codeContinue').click();
+    });
+    box.addEventListener('paste', function (e) {
+      e.preventDefault();
+      var text = (e.clipboardData.getData('text') || '').replace(/[^0-9]/g, '').slice(0, 6);
+      text.split('').forEach(function (ch, j) { if (codeInputs[j]) codeInputs[j].value = ch; });
+      if (text.length) codeInputs[Math.min(text.length, 5)].focus();
+    });
+  });
+  document.getElementById('codeBack').addEventListener('click', function () {
+    codeErr.textContent = '';
+    showStep('stepEmail');
+  });
+
+  // Birthday selects.
+  var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var mSel = document.getElementById('bMonth'), dSel = document.getElementById('bDay'), ySel = document.getElementById('bYear');
+  months.forEach(function (m, i) {
+    var o = document.createElement('option'); o.value = i + 1; o.textContent = m; mSel.appendChild(o);
+  });
+  for (var d = 1; d <= 31; d++) {
+    var o2 = document.createElement('option'); o2.value = d; o2.textContent = d; dSel.appendChild(o2);
+  }
+  for (var y = new Date().getFullYear(); y >= 1900; y--) {
+    var o3 = document.createElement('option'); o3.value = y; o3.textContent = y; ySel.appendChild(o3);
+  }
+  mSel.value = 3; dSel.value = 11; ySel.value = 2000;
+
+  function needBirthday(user) {
+    return !(user && user.user_metadata && user.user_metadata.birthday);
+  }
+
+  async function afterLogin(user) {
+    // Signed-in visitor: the agent remembers them by their account id, on
+    // every device (Muse jaisa nizam).
+    if (user && user.id) {
+      clientId = 'user:' + user.id;
+      localStorage.setItem('myagent_client_id', clientId);
+    }
+    if (needBirthday(user)) { showStep('stepBirthday'); return; }
+    startChat();
+  }
+
+  document.getElementById('emailContinue').addEventListener('click', async function () {
+    var email = emailInput.value.trim().toLowerCase();
+    emailErr.textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      emailErr.textContent = 'Sahi email likho — code email par aayega.';
+      return;
+    }
+    if (!sb) { emailErr.textContent = 'Setup abhi chal raha hai, thodi der mein try karo.'; return; }
+    var btn = document.getElementById('emailContinue');
+    btn.disabled = true; btn.textContent = 'Bhej raha hai...';
+    try {
+      var r = await sb.auth.signInWithOtp({ email: email });
+      if (r.error) throw r.error;
+      authEmail = email;
+      document.getElementById('codeSentTo').textContent = 'Code bhej diya gaya: ' + email;
+      codeInputs.forEach(function (b) { b.value = ''; });
+      codeInputs[0].focus();
+      showStep('stepCode');
+    } catch (e) {
+      emailErr.textContent = (e && e.message) || 'Code nahi bheja ja saka. Dobara try karo.';
+    }
+    btn.disabled = false; btn.textContent = 'Continue';
+  });
+  emailInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('emailContinue').click();
+  });
+
+  document.getElementById('resendCode').addEventListener('click', async function () {
+    codeErr.textContent = '';
+    if (!sb || !authEmail) return;
+    try {
+      var r = await sb.auth.signInWithOtp({ email: authEmail });
+      if (r.error) throw r.error;
+      codeErr.textContent = 'Naya code bhej diya gaya.';
+    } catch (e) {
+      codeErr.textContent = (e && e.message) || 'Dobara try karo.';
+    }
+  });
+
+  document.getElementById('codeContinue').addEventListener('click', async function () {
+    var token = codeInputs.map(function (b) { return b.value; }).join('');
+    codeErr.textContent = '';
+    if (token.length !== 6) { codeErr.textContent = '6 digit ka code likho.'; return; }
+    if (!sb) { codeErr.textContent = 'Setup abhi chal raha hai.'; return; }
+    var btn = document.getElementById('codeContinue');
+    btn.disabled = true; btn.textContent = 'Check ho raha hai...';
+    try {
+      var r = await sb.auth.verifyOtp({ email: authEmail, token: token, type: 'email' });
+      if (r.error) throw r.error;
+      await afterLogin(r.data && r.data.user);
+    } catch (e) {
+      codeErr.textContent = (e && e.message) || 'Code ghalat hai. Dobara try karo.';
+    }
+    btn.disabled = false; btn.textContent = 'Continue';
+  });
+
+  document.getElementById('bdayConfirm').addEventListener('click', async function () {
+    bdayErr.textContent = '';
+    var mm = String(mSel.value).padStart(2, '0');
+    var dd = String(dSel.value).padStart(2, '0');
+    var birthday = ySel.value + '-' + mm + '-' + dd;
+    if (!sb) { bdayErr.textContent = 'Setup abhi chal raha hai.'; return; }
+    var btn = document.getElementById('bdayConfirm');
+    btn.disabled = true; btn.textContent = 'Save ho raha hai...';
+    try {
+      var r = await sb.auth.updateUser({ data: { birthday: birthday } });
+      if (r.error) throw r.error;
+      await afterLogin(r.data && r.data.user);
+    } catch (e) {
+      bdayErr.textContent = (e && e.message) || 'Save nahi hua. Dobara try karo.';
+    }
+    btn.disabled = false; btn.textContent = 'Confirm';
+  });
+
+  // Boot: fetch the public Supabase config, then check for an existing
+  // session. If the server has no keys yet, show the setup note.
+  fetch('/api/config')
+    .then(function (r) { return r.json(); })
+    .then(function (cfg) {
+      if (!cfg.auth_enabled || !cfg.supabase_url || !cfg.supabase_anon_key) {
+        showAuth(); showStep('stepSetup'); return;
+      }
+      sb = window.supabase.createClient(cfg.supabase_url, cfg.supabase_anon_key);
+      window.__sb = sb;
+      return sb.auth.getSession().then(function (s) {
+        var user = s && s.data && s.data.session && s.data.session.user;
+        if (user) { afterLogin(user); }
+        else { showAuth(); showStep('stepEmail'); }
+      });
+    })
+    .catch(function () { showAuth(); showStep('stepSetup'); });
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(function () {});
