@@ -213,28 +213,46 @@ function builtIn(q, ctx) {
   return null;
 }
 
+// Words that carry no meaning on their own — they must never decide a match.
+// (The old scorer let one shared word like "kya" win the whole row, so an
+// unrelated question got the Muse AI answer back.)
+const STOPWORDS = new Set([
+  'kya', 'kia', 'hai', 'hain', 'ka', 'ki', 'ke', 'ko', 'se', 'mein', 'main',
+  'mera', 'meri', 'mere', 'mujhe', 'aap', 'tum', 'ye', 'yeh', 'woh', 'wo',
+  'aur', 'ya', 'phir', 'abhi', 'aaj', 'kal', 'kab', 'kahan', 'kaun', 'kyun',
+  'kaisa', 'kaisi', 'kitna', 'kitne', 'kis', 'batao', 'bata', 'karo', 'karna',
+  'kar', 'de', 'lo', 'ja', 'aa', 'ho', 'hoon', 'hun', 'raha', 'rahi', 'gaya',
+  'gayi', 'chahiye', 'kaise', 'kese', 'nahin', 'nahi', 'banao', 'banaye',
+  'sunao', 'suno', 'the', 'is', 'are', 'was', 'were', 'what', 'how', 'when',
+  'where', 'who', 'why', 'a', 'an', 'in', 'on', 'of', 'to', 'for', 'my',
+  'your', 'me', 'i', 'it', 'this', 'that', 'do', 'does', 'did', 'can',
+  'could', 'should', 'will', 'would', 'please', 'tell', 'give', 'make',
+]);
+
 function knowledgeMatch(q, knowledge) {
   if (!knowledge || knowledge.length === 0) return null;
-  const qWords = norm(q).split(' ').filter((w) => w.length > 2);
+  const qWords = norm(q).split(' ').filter((w) => w.length > 2 && !STOPWORDS.has(w));
+  if (qWords.length === 0) return null;
   let best = null;
   let bestScore = 0;
   for (const row of knowledge) {
     const hay = norm(row.question + ' ' + row.answer);
+    const qn = norm(row.question);
     let score = 0;
+    let inQuestion = 0;
     for (const w of qWords) {
       if (has(hay, w)) score += 1;
+      // A direct question-word hit counts double.
+      if (has(qn, w)) { score += 1; inQuestion += 1; }
     }
-    // A direct question-word hit counts double.
-    const qn = norm(row.question);
-    for (const w of qWords) {
-      if (has(qn, w)) score += 1;
-    }
-    if (score > bestScore) {
+    if (inQuestion > 0 && score > bestScore) {
       bestScore = score;
       best = row;
     }
   }
-  if (best && bestScore >= 2) return best.answer;
+  // Needs at least two real content words (one of them in the row's question),
+  // so a single shared word like "kya" can never win.
+  if (best && bestScore >= 3) return best.answer;
   return null;
 }
 

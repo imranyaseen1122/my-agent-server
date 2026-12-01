@@ -1,5 +1,5 @@
 // My Agent service worker: app shell cache-first, API always network.
-const CACHE = 'my-agent-v4';
+const CACHE = 'my-agent-v5';
 const SHELL = ['/', '/index.html', '/admin.html', '/manifest.json', '/logo-512.png'];
 
 self.addEventListener('install', (event) => {
